@@ -22,12 +22,13 @@ import { Pill } from "./section-kit";
  * off the right edge; a stats rail along the bottom. Entrances wait for the
  * splash.
  *
- * Large screens: a split curtain. The hero is drawn as two doors meeting in
- * the middle (each a copy of the same face, clipped to its half). Scrolling
- * draws a signal seam down the middle, then the doors swing open outwards,
- * turning a little in 3D, while the paper marquee band and About rise into
- * place behind them; the colour never changes. Phones and reduced motion: one
- * plain hero.
+ * Large screens: parallax. The hero stays pinned for one screen of scroll
+ * while its layers move at different speeds, as if at different depths: the
+ * grid barely moves, the portrait rises and grows a little, the name lines
+ * drift apart sideways as they rise, and the status, the intro and the stats
+ * move fastest and fade, while the stage settles back a touch. The marquee
+ * band and About rise over it on paper. Phones and reduced motion: one plain
+ * hero.
  */
 
 type HeroContent = HomeContent["hero"];
@@ -38,27 +39,41 @@ const rise = (ready: boolean, delay: number, distance = 28) => ({
   transition: { delay, duration: 0.9, ease: EASE_PRINT },
 });
 
-/** Scroll (in svh) spent opening the doors while the stage is pinned. */
-const DOOR_TRAVEL_SVH = 100;
-const DOOR_PERSPECTIVE = 1600;
-/** How far each door slides out, and how far it turns, when fully open. */
-const DOOR_SLIDE_VW = 56;
-const DOOR_SWING_DEG = 24;
+/** Scroll (in svh) the stage stays pinned while its layers move; About rises over it meanwhile. */
+const PARALLAX_TRAVEL_SVH = 100;
 
-/** Layer drift inside the face while the doors open. */
-const useFaceScroll = (progress: MotionValue<number>) => ({
-  lines: [
-    useTransform(progress, [0, 1], ["0vw", "-4vw"]),
-    useTransform(progress, [0, 1], ["0vw", "4vw"]),
-    useTransform(progress, [0, 1], ["0vw", "-2vw"]),
-  ],
+/**
+ * The layers' moves over the pinned scroll (0 → 1), from the deepest to the nearest: the further
+ * forward a layer sits, the further and faster it travels. Nearer layers fade as they leave.
+ */
+const useParallax = (progress: MotionValue<number>) => ({
+  grid: { y: useTransform(progress, [0, 1], ["0svh", "-5svh"]) },
   portrait: {
-    y: useTransform(progress, [0, 1], ["0svh", "-8svh"]),
-    scale: useTransform(progress, [0, 1], [1, 1.06]),
+    y: useTransform(progress, [0, 1], ["0svh", "-16svh"]),
+    scale: useTransform(progress, [0, 1], [1, 1.1]),
   },
+  name: { y: useTransform(progress, [0, 1], ["0svh", "-20svh"]) },
+  lines: [
+    useTransform(progress, [0, 1], ["0vw", "-7vw"]),
+    useTransform(progress, [0, 1], ["0vw", "7vw"]),
+    useTransform(progress, [0, 1], ["0vw", "-3.5vw"]),
+  ],
+  status: {
+    y: useTransform(progress, [0, 0.6], ["0svh", "-30svh"]),
+    opacity: useTransform(progress, [0, 0.25], [1, 0]),
+  },
+  details: {
+    y: useTransform(progress, [0, 0.7], ["0svh", "-34svh"]),
+    opacity: useTransform(progress, [0.05, 0.4], [1, 0]),
+  },
+  stats: {
+    y: useTransform(progress, [0, 0.8], ["0svh", "-42svh"]),
+    opacity: useTransform(progress, [0.1, 0.5], [1, 0]),
+  },
+  stage: { scale: useTransform(progress, [0.35, 1], [1, 0.94]) },
 });
 
-type FaceScroll = ReturnType<typeof useFaceScroll>;
+type Layers = ReturnType<typeof useParallax>;
 
 /* ---------- Pieces ---------- */
 
@@ -213,32 +228,39 @@ const Frame = ({ children, className }: { children: ReactNode; className?: strin
   <div className={cn("relative mx-auto w-full max-w-[1440px]", className)}>{children}</div>
 );
 
-/* ---------- The face (drawn once, or twice as the doors) ---------- */
+/* ---------- The face ---------- */
 
-const Face = ({ hero, ready, scroll }: { hero: HeroContent; ready: boolean; scroll: FaceScroll | null }) => (
-  <div className="relative overflow-hidden bg-paper lg:h-full">
-    {/* Depth field: a faint 12-column grid and a soft signal aura. */}
-    <div
+const Face = ({ hero, ready, layers }: { hero: HeroContent; ready: boolean; layers: Layers | null }) => (
+  <motion.div style={layers?.stage} className="relative overflow-hidden bg-paper lg:h-full">
+    {/* Depth field: a faint 12-column grid (the deepest layer: it barely moves). */}
+    <motion.div
       aria-hidden
-      className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,var(--border-ink)_1px,transparent_1px)] bg-size-[calc(100%/12)_100%] opacity-[0.045]"
+      style={layers?.grid}
+      className="pointer-events-none absolute inset-x-0 top-0 -bottom-[6svh] bg-[linear-gradient(to_right,var(--border-ink)_1px,transparent_1px)] bg-size-[calc(100%/12)_100%] opacity-[0.045]"
     />
 
     {/* Portrait, bleeding off the right edge (large screens). */}
     <div className="pointer-events-none absolute top-[15%] right-0 bottom-0 hidden w-[42%] lg:block">
-      <Portrait portrait={hero.portrait} ready={ready} style={scroll?.portrait} />
+      <Portrait portrait={hero.portrait} ready={ready} style={layers?.portrait} />
     </div>
 
     <Frame className="flex flex-col px-page pt-28 pb-6 sm:pt-32 lg:h-full lg:pb-6">
       <div className="flex flex-1 flex-col justify-center gap-[clamp(1.25rem,3.2svh,2.25rem)] lg:max-w-[56%]">
-        <motion.span
-          {...rise(ready, 0.05, 10)}
-          className="flex w-fit items-center gap-2.5 rounded-full border border-ink/12 bg-paper/70 px-3.5 py-2 font-technical text-micro uppercase backdrop-blur-sm"
-        >
-          <StatusDot />
-          {hero.status}
-        </motion.span>
-        <Name lines={hero.lines} drift={scroll?.lines ?? []} ready={ready} />
-        <Details hero={hero} ready={ready} />
+        <motion.div style={layers?.status} className="w-fit">
+          <motion.span
+            {...rise(ready, 0.05, 10)}
+            className="flex w-fit items-center gap-2.5 rounded-full border border-ink/12 bg-paper/70 px-3.5 py-2 font-technical text-micro uppercase backdrop-blur-sm"
+          >
+            <StatusDot />
+            {hero.status}
+          </motion.span>
+        </motion.div>
+        <motion.div style={layers?.name}>
+          <Name lines={hero.lines} drift={layers?.lines ?? []} ready={ready} />
+        </motion.div>
+        <motion.div style={layers?.details}>
+          <Details hero={hero} ready={ready} />
+        </motion.div>
       </div>
 
       {/* Portrait in the flow on phones and tablets. */}
@@ -246,42 +268,12 @@ const Face = ({ hero, ready, scroll }: { hero: HeroContent; ready: boolean; scro
         <Portrait portrait={hero.portrait} ready={ready} />
       </div>
 
-      <div className="relative mt-6 lg:mt-0 lg:max-w-[52%]">
+      <motion.div style={layers?.stats} className="relative mt-6 lg:mt-0 lg:max-w-[52%]">
         <Stats stats={hero.stats} ready={ready} />
-      </div>
+      </motion.div>
     </Frame>
-  </div>
+  </motion.div>
 );
-
-/** One door: the face clipped to its half, sliding out and swinging away about its outer edge. */
-const Door = ({ side, open, children }: { side: "left" | "right"; open: MotionValue<number>; children: ReactNode }) => {
-  const direction = side === "left" ? -1 : 1;
-  const x = useTransform(open, [0, 1], ["0vw", `${direction * DOOR_SLIDE_VW}vw`]);
-  const rotateY = useTransform(open, [0, 1], [0, -direction * DOOR_SWING_DEG]);
-  const shade = useTransform(open, [0, 1], [0, 0.35]);
-  return (
-    <motion.div
-      style={{ x, rotateY, transformPerspective: DOOR_PERSPECTIVE }}
-      className={cn(
-        "pointer-events-auto absolute inset-0",
-        side === "left" ? "origin-left [clip-path:inset(0_50%_0_0)]" : "origin-right [clip-path:inset(0_0_0_50%)]",
-      )}
-    >
-      {children}
-      {/* The inner edge darkens as the door turns away. */}
-      <motion.div
-        aria-hidden
-        style={{ opacity: shade }}
-        className={cn(
-          "pointer-events-none absolute inset-y-0 w-1/2",
-          side === "left"
-            ? "left-0 bg-[linear-gradient(to_left,var(--text-primary),transparent_60%)]"
-            : "right-0 bg-[linear-gradient(to_right,var(--text-primary),transparent_60%)]",
-        )}
-      />
-    </motion.div>
-  );
-};
 
 /* ---------- Hero ---------- */
 
@@ -289,14 +281,10 @@ export const Hero = ({ hero }: { hero: HeroContent }) => {
   const ready = useIntroReady();
   const { reducedMotion } = useMotionTheme();
   const wide = useMediaQuery("(min-width: 1024px)");
-  const doors = wide && !reducedMotion;
+  const parallax = wide && !reducedMotion;
   const section = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: section, offset: ["start start", "end end"] });
-  const scroll = useFaceScroll(scrollYProgress);
-  // First a seam draws down the middle, then the doors open.
-  const seam = useTransform(scrollYProgress, [0, 0.12], [0, 1]);
-  const seamFade = useTransform(scrollYProgress, [0.12, 0.4], [1, 0]);
-  const open = useTransform(scrollYProgress, [0.12, 0.96], [0, 1]);
+  const layers = useParallax(scrollYProgress);
 
   return (
     <>
@@ -304,35 +292,26 @@ export const Hero = ({ hero }: { hero: HeroContent }) => {
         ref={section}
         data-cf-section="hero"
         aria-label={hero.lines.join(" ")}
-        className={cn("relative", doors && "pointer-events-none z-20")}
-        style={doors ? { height: `${100 + DOOR_TRAVEL_SVH}svh` } : undefined}
+        className="relative"
+        style={parallax ? { height: `${100 + PARALLAX_TRAVEL_SVH}svh` } : undefined}
       >
-        {doors ? (
+        {parallax ? (
           <div className="sticky top-0 h-svh overflow-clip">
-            <Door side="left" open={open}>
-              <Face hero={hero} ready={ready} scroll={scroll} />
-            </Door>
-            {/* The second door is a visual copy: hidden from assistive tech and the keyboard. */}
-            <Door side="right" open={open}>
-              <div aria-hidden inert className="h-full">
-                <Face hero={hero} ready={ready} scroll={scroll} />
-              </div>
-            </Door>
-            <motion.span
-              aria-hidden
-              style={{ scaleY: seam, opacity: seamFade }}
-              className="absolute inset-y-0 left-1/2 w-0.5 origin-top -translate-x-1/2 bg-signal"
-            />
+            <Face hero={hero} ready={ready} layers={layers} />
           </div>
         ) : (
-          <Face hero={hero} ready={ready} scroll={null} />
+          <Face hero={hero} ready={ready} layers={null} />
         )}
       </section>
 
-      {/* Velocity marquee band, on paper. With the doors it starts one screen up, so it waits behind them. */}
+      {/* Velocity marquee band, on paper. With parallax it starts one screen up and rises over the pinned hero. */}
       <div
-        className="relative overflow-hidden border-y border-ink/10 bg-paper py-6 text-ink sm:py-8"
-        style={doors ? { marginTop: `-${DOOR_TRAVEL_SVH}svh` } : undefined}
+        className={cn(
+          "relative overflow-hidden border-y border-ink/10 bg-paper py-6 text-ink sm:py-8",
+          // Rising over the pinned hero: a soft shadow on its top edge sells the depth.
+          parallax && "shadow-[0_-30px_60px_-30px_rgb(0_0_0/0.25)]",
+        )}
+        style={parallax ? { marginTop: `-${PARALLAX_TRAVEL_SVH}svh` } : undefined}
       >
         <VelocitySkew max={3}>
           <Marquee label={hero.marquee.join(", ")} baseSpeed={2.5}>

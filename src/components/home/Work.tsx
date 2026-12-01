@@ -66,7 +66,9 @@ const CaseCard = ({ project, index, total, deck, stacked }: CardProps) => {
   return (
     <div
       ref={slot}
-      className={cn(stacked && "sticky top-0 flex h-svh items-start")}
+      // Each slot is a screen tall so the next card can slide over it; the last one only needs its card,
+      // or an empty strip of slot would follow the deck.
+      className={cn(stacked && "sticky top-0 flex items-start", stacked && !last && "h-svh")}
       style={stacked ? { paddingTop: `calc(5.5rem + ${index * STACK_OFFSET_REM}rem)` } : undefined}
     >
       <motion.article

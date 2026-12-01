@@ -122,7 +122,7 @@ export const Education = ({ education }: { education: Education }) => {
   return (
     <Section id="education">
       <SectionHeader header={education.header} />
-      <ol className="flex flex-col gap-10 md:grid md:grid-cols-2 md:items-start md:gap-6 xl:grid-cols-1 xl:gap-0 xl:pb-8">
+      <ol className="flex flex-col gap-10 md:grid md:grid-cols-2 md:items-start md:gap-6 xl:grid-cols-1 xl:gap-0 xl:pb-2">
         {items.map((item, index) => (
           <li
             key={`${item.title}-${index}`}

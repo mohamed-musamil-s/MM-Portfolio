@@ -145,8 +145,9 @@ const ACT: {
   facts: { enter: Window; count: Window; exit: Window };
   road: { enter: Window; scrub: Window };
 } = {
-  // The statement fades in as the pin starts, so the title never stands alone over an empty stage.
-  statement: { ink: [0.06, 0.36], exit: [0.4, 0.47] },
+  // The statement is there (faint) before the pin starts: it rises with About over the hero, so the
+  // title never stands alone over an empty stage. It inks in from the first scroll of the pin.
+  statement: { ink: [0.02, 0.34], exit: [0.4, 0.47] },
   facts: { enter: [0.46, 0.53], count: [0.5, 0.66], exit: [0.68, 0.73] },
   road: { enter: [0.72, 0.77], scrub: [0.77, 0.97] },
 };
@@ -168,15 +169,14 @@ const Statement = ({ text, progress }: { text: string; progress: MotionValue<num
   const words = text.split(" ");
   const [start, end] = ACT.statement.ink;
   const step = (end - start) / words.length;
-  const [inkStart] = ACT.statement.ink;
   const [exitStart, exitEnd] = ACT.statement.exit;
-  const opacity = useTransform(progress, [inkStart - 0.06, inkStart, exitStart, exitEnd], [0, 1, 1, 0]);
-  const y = useTransform(progress, [inkStart - 0.06, inkStart, exitStart, exitEnd], ["5svh", "0svh", "0svh", "-8svh"]);
+  const opacity = useTransform(progress, [exitStart, exitEnd], [1, 0]);
+  const y = useTransform(progress, [exitStart, exitEnd], ["0svh", "-8svh"]);
   return (
     <motion.div style={{ opacity, y }} className="absolute inset-0 flex items-center">
       <p
         aria-label={text}
-        className="max-w-[22ch] font-wide text-[clamp(2.4rem,min(5.4vw,9svh),5.6rem)] leading-[1.02] font-semibold tracking-[-0.02em] uppercase"
+        className="max-w-[22ch] font-wide text-[clamp(2.4rem,min(6.2vw,10.5svh),6.6rem)] leading-[1.02] font-semibold tracking-[-0.02em] uppercase"
       >
         {words.map((word, index) => (
           <InkedWord
@@ -381,7 +381,7 @@ const PinnedAbout = ({ about }: { about: About }) => {
         </div>
       </div>
       {/* After the pin: the story and the way in. */}
-      <div className="px-page pt-[clamp(2rem,6svh,4rem)] pb-[clamp(4.5rem,12svh,8rem)]">
+      <div className="px-page pt-[clamp(2rem,6svh,4rem)] pb-[clamp(2rem,5svh,3rem)]">
         <div className="mx-auto grid w-full max-w-[1440px] gap-10 lg:grid-cols-2 lg:gap-20">
           {about.paragraphs.map((paragraph, index) => (
             <Reveal

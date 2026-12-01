@@ -124,7 +124,7 @@ export const Section = ({
     data-cf-section={id}
     className={cn(
       // Clip sideways only: cards that slide in from the side never widen the page; sticky still works.
-      "relative scroll-mt-20 overflow-x-clip px-page py-24 md:py-32 lg:py-36",
+      "relative scroll-mt-20 overflow-x-clip px-page py-16 md:py-20",
       tone === "ink" ? "bg-ink text-paper" : "bg-paper text-ink",
       className,
     )}
@@ -147,7 +147,7 @@ export const SectionHeader = ({
   <header
     className={cn(
       "relative isolate flex flex-col gap-6",
-      compact ? "mb-[clamp(1.5rem,4svh,2.5rem)]" : "mb-12 md:mb-16 lg:mb-24",
+      compact ? "mb-[clamp(1.5rem,4svh,2.5rem)]" : "mb-10 md:mb-12 lg:mb-14",
     )}
   >
     <Reveal

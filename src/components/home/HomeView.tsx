@@ -39,7 +39,7 @@ export const HomeView = ({ home, visible }: { home: HomeContent; visible: Sectio
         {visible.recognition ? <Recognition recognition={home.recognition} /> : null}
         {visible.contact ? <Contact contact={home.contact} owner={home.nav.name} /> : null}
       </main>
-      <SiteFooter footer={footer} />
+      <SiteFooter footer={footer} copiedLabel={home.contact.emailCopied} />
     </>
   );
 };

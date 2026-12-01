@@ -7,6 +7,7 @@ import { useMotionTheme } from "@/hooks/useMotionTheme";
 import { cn } from "@/lib/shared/cn";
 import type { HomeContent } from "@/lib/shared/content/home-schema";
 import { EASE_PRINT } from "@/lib/motion/tokens";
+import { CopiedNote, isMailto, useEmailCopy } from "./email-copy";
 import { Pill, isExternal } from "./section-kit";
 
 /*
@@ -47,34 +48,53 @@ const useClock = (timeZone: string) => {
   return now;
 };
 
-/** A link whose label rolls up on hover, with an arrow that flies in. */
-const FooterLink = ({ href, label, arrow }: { href: string; label: string; arrow: string }) => (
-  <a
-    href={href}
-    target={isExternal(href) ? "_blank" : undefined}
-    rel={isExternal(href) ? "noreferrer" : undefined}
-    className="group flex items-center gap-2 py-1.5 text-label font-bold uppercase focus-visible:outline-none"
-  >
-    <span className="relative block overflow-hidden">
-      <span className="block transition-transform duration-500 ease-print group-hover:-translate-y-full group-focus-visible:-translate-y-full">
-        {label}
+/**
+ * A link whose label rolls up on hover, with an arrow that flies in. A `mailto:` link also copies
+ * its address and shows `copiedLabel` for a moment (Macs often have no mail app set up).
+ */
+const FooterLink = ({
+  href,
+  label,
+  arrow,
+  copiedLabel,
+}: {
+  href: string;
+  label: string;
+  arrow: string;
+  copiedLabel?: string;
+}) => {
+  const { copied, onClick } = useEmailCopy(href);
+  const mail = isMailto(href) && copiedLabel;
+  return (
+    <a
+      href={href}
+      target={isExternal(href) ? "_blank" : undefined}
+      rel={isExternal(href) ? "noreferrer" : undefined}
+      onClick={mail ? onClick : undefined}
+      className="group relative flex items-center gap-2 py-1.5 text-label font-bold uppercase focus-visible:outline-none"
+    >
+      {mail ? <CopiedNote copied={copied} label={copiedLabel} className="bg-paper text-ink" /> : null}
+      <span className="relative block overflow-hidden">
+        <span className="block transition-transform duration-500 ease-print group-hover:-translate-y-full group-focus-visible:-translate-y-full">
+          {label}
+        </span>
+        <span
+          aria-hidden
+          data-cf-copy
+          className="absolute inset-0 block translate-y-full text-signal transition-transform duration-500 ease-print group-hover:translate-y-0 group-focus-visible:translate-y-0"
+        >
+          {label}
+        </span>
       </span>
       <span
         aria-hidden
-        data-cf-copy
-        className="absolute inset-0 block translate-y-full text-signal transition-transform duration-500 ease-print group-hover:translate-y-0 group-focus-visible:translate-y-0"
+        className="-translate-x-2 opacity-0 transition-all duration-500 ease-print group-hover:translate-x-0 group-hover:opacity-100"
       >
-        {label}
+        {arrow}
       </span>
-    </span>
-    <span
-      aria-hidden
-      className="-translate-x-2 opacity-0 transition-all duration-500 ease-print group-hover:translate-x-0 group-hover:opacity-100"
-    >
-      {arrow}
-    </span>
-  </a>
-);
+    </a>
+  );
+};
 
 /** The name fitted to the full width, letters rising one by one, the orange dot landing last. */
 const Wordmark = ({ text, play }: { text: string; play: boolean }) => {
@@ -141,7 +161,8 @@ const Wordmark = ({ text, play }: { text: string; play: boolean }) => {
   );
 };
 
-export const SiteFooter = ({ footer }: { footer: Footer }) => {
+/** `copiedLabel`: shown after an email link is clicked (the address is copied). */
+export const SiteFooter = ({ footer, copiedLabel }: { footer: Footer; copiedLabel: string }) => {
   const clock = useClock(footer.clock.timeZone);
   const { reducedMotion } = useMotionTheme();
   const panel = useRef<HTMLElement>(null);
@@ -271,7 +292,7 @@ export const SiteFooter = ({ footer }: { footer: Footer }) => {
               <span className="mb-1 font-technical text-micro text-paper/50 uppercase">{footer.socialsLabel}</span>
               <span className="flex flex-wrap gap-x-5">
                 {footer.socials.map((link) => (
-                  <FooterLink key={link.href} href={link.href} label={link.label} arrow="↗" />
+                  <FooterLink key={link.href} href={link.href} label={link.label} arrow="↗" copiedLabel={copiedLabel} />
                 ))}
               </span>
             </div>

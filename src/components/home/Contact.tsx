@@ -2,6 +2,7 @@
 
 import type { HomeContent } from "@/lib/shared/content/home-schema";
 import { ChatForm } from "./ChatForm";
+import { CopiedNote, useEmailCopy } from "./email-copy";
 import { MaskRise, Reveal, Section, SectionHeader, isExternal } from "./section-kit";
 
 /*
@@ -13,6 +14,29 @@ import { MaskRise, Reveal, Section, SectionHeader, isExternal } from "./section-
  */
 
 type Contact = HomeContent["contact"];
+
+/** The big email: opens the mail app and copies the address (Macs often have no mail app set up). */
+const EmailLink = ({ email, copiedLabel }: { email: string; copiedLabel: string }) => {
+  const href = `mailto:${email}`;
+  const { copied, onClick } = useEmailCopy(href);
+  return (
+    <span className="relative inline-block">
+      <CopiedNote copied={copied} label={copiedLabel} />
+      <a
+        href={href}
+        onClick={onClick}
+        className="group relative inline-block font-wide text-[clamp(0.95rem,1.25vw,1.25rem)] font-semibold [overflow-wrap:anywhere]"
+      >
+        {email}
+        <span aria-hidden className="absolute -bottom-1 left-0 h-0.5 w-full bg-ink/15" />
+        <span
+          aria-hidden
+          className="absolute -bottom-1 left-0 h-0.5 w-full origin-left scale-x-0 bg-signal transition-transform duration-700 ease-print group-hover:scale-x-100"
+        />
+      </a>
+    </span>
+  );
+};
 
 /** `owner` is the site owner's name, shown as who the chat is with. */
 export const Contact = ({ contact, owner }: { contact: Contact; owner: string }) => (
@@ -34,17 +58,7 @@ export const Contact = ({ contact, owner }: { contact: Contact; owner: string })
       <div className="flex flex-col gap-8">
         {contact.email ? (
           <Reveal delay={0.15}>
-            <a
-              href={`mailto:${contact.email}`}
-              className="group relative inline-block font-wide text-[clamp(0.95rem,1.25vw,1.25rem)] font-semibold [overflow-wrap:anywhere]"
-            >
-              {contact.email}
-              <span aria-hidden className="absolute -bottom-1 left-0 h-0.5 w-full bg-ink/15" />
-              <span
-                aria-hidden
-                className="absolute -bottom-1 left-0 h-0.5 w-full origin-left scale-x-0 bg-signal transition-transform duration-700 ease-print group-hover:scale-x-100"
-              />
-            </a>
+            <EmailLink email={contact.email} copiedLabel={contact.emailCopied} />
           </Reveal>
         ) : null}
         <dl className="flex flex-col">

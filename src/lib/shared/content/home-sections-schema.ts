@@ -118,6 +118,8 @@ export const contactSchema = z.object({
   text: text(240),
   /** Shown big as the main way in (a mailto link). */
   email: maybe(120),
+  /** Shown for a moment after an email link is clicked: the address is copied too (here and in the footer). */
+  emailCopied: text(40),
   details: z.array(z.object({ label: text(24), value: text(60), href: maybe(300) })).max(6),
   /** The contact form; messages land in the studio's chat module. `{name}` in thanks.title is the sender's name. */
   form: z.object({

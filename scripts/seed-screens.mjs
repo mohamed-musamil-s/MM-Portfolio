@@ -157,6 +157,7 @@ const SCREENS = {
       headline: "Let's build something that lasts.",
       text: "Have a role or a project in mind? Say hello.",
       email: "",
+      emailCopied: "Email copied",
       details: [{ label: "Location", value: "Somewhere on Earth", href: "" }],
       form: {
         label: "Brief",

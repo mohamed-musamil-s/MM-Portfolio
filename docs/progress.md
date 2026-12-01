@@ -380,6 +380,12 @@ Verified with a production build (`next start`) connected to Atlas:
 - Dev DB: maintenance `illustration` has `opening`, `intro`, `kicker`, `portrait`, `closing`, `signature`, and the step labels are in sentence case (version 19).
 - [ ] Production: the maintenance content needs those `illustration` fields (same as the seed, with the real name and tags in `signature`), or /maintenance fails validation.
 
+## 2026-12-01: Email links copy the address
+
+- The contact email and any `mailto:` footer link also copy the address and show "Email copied" for a moment, because on a Mac without Apple Mail set up a `mailto:` click does nothing.
+- Dev DB: home `contact.emailCopied` (version 12).
+- [ ] Production: the home content needs `contact.emailCopied` ("Email copied"), or the home page fails validation. Same as the seed.
+
 ## Open items
 
 - [ ] Pulse: enable Web Analytics in the Vercel project. Locally `.env.local` has the project, team and token (2026-11-27). Web Analytics is enabled for md-musamil and Pulse reads it locally (0 visits so far). Hobby keeps 31 days, so the 90-day range shows the plan message. Still to do: add the three variables in Vercel (Preview and Production) and redeploy so visits are collected. Production studio-shell also needs `pulse.errors.disabled` and the new `pulse.errors.plan` text; `pulse.ranges.quarter` is no longer used. In Vercel, the owner adds all three for Preview and Production. Until then Pulse shows its setup card; the live data path is untested.

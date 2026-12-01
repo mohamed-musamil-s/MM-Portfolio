@@ -226,7 +226,7 @@ Spacing uses Tailwind's default 4px (`0.25rem`) scale. Only these steps are allo
 | `6`  | 24  | `gap-6` | `32` | 128 | `py-32` |
 |      |     |         | `48` | 192 | `py-48` |
 
-Section rhythm (portfolio, 2026-12-01, tightened the same day): `py-16` on phones, `md:py-20` (80px) from tablets up, so about 160px between two sections on desktop, close to the pinned sections' own endings; under a section header `mb-10`, `md:mb-12`, `lg:mb-14`. Use `gap-*` between siblings rather than margins.
+Section rhythm (portfolio, 2026-12-01): `py-16` on phones, `md:py-20` (80px) from tablets up, so about 160px between two sections on desktop, close to the pinned sections' own endings; under a section header `mb-10`, `md:mb-12`, `lg:mb-14`. Use `gap-*` between siblings rather than margins.
 
 Reading measure: narrative paragraphs (bio, intro, project summaries, role highlights, the contact note) stop at `max-w-[62ch]` with a 1.65 line height (`text-lead` carries it). Section titles are `clamp(2.75rem, 6.5vw, 6.5rem)` in the wide face, with no outlined index numeral behind them.
 

@@ -67,7 +67,7 @@
   --text-h3: var(--fs-h3);
   --text-h3--line-height: 1.1;
   --text-lead: var(--fs-lead);
-  --text-lead--line-height: 1.45;
+  --text-lead--line-height: 1.65;
   --text-body: var(--fs-body);
   --text-body--line-height: 1.6;
   --text-label: var(--fs-label);
@@ -343,4 +343,20 @@
   :root[data-custom-cursor="on"] * {
     cursor: none;
   }
+}
+
+/*
+ * Portfolio motion switched off (PORTFOLIO_MOTION = false in src/lib/motion/tokens.ts): CSS transitions
+ * and keyframe animations end at once, so hovers and states change without movement.
+ */
+html[data-motion="off"],
+html[data-motion="off"] *,
+html[data-motion="off"] *::before,
+html[data-motion="off"] *::after {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
 }

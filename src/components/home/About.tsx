@@ -26,19 +26,23 @@ type About = HomeContent["about"];
 const Road = ({ label, timeline }: { label: string; timeline: About["timeline"] }) => {
   const track = useRef<HTMLOListElement>(null);
   const { scrollYProgress } = useScroll({ target: track, offset: ["start 90%", "end 60%"] });
+  // The signal line draws with the scroll; without motion only the hairline shows.
+  const { reducedMotion } = useMotionTheme();
   return (
-    <div className="mt-[clamp(3rem,9svh,6rem)] flex flex-col gap-6">
+    <div className="mt-16 flex flex-col gap-8 md:mt-24">
       <Reveal y={0} className="font-technical text-micro text-graphite uppercase">
         {label}
       </Reveal>
       <ol ref={track} className="relative grid gap-8 md:grid-cols-5 md:gap-4">
         {/* The road: a hairline, and the signal line drawing over it with the scroll. */}
         <span aria-hidden className="absolute top-[7px] right-0 left-0 hidden h-px bg-ink/15 md:block" />
-        <motion.span
-          aria-hidden
-          style={{ scaleX: scrollYProgress }}
-          className="absolute top-[7px] right-0 left-0 hidden h-px origin-left bg-signal md:block"
-        />
+        {reducedMotion ? null : (
+          <motion.span
+            aria-hidden
+            style={{ scaleX: scrollYProgress }}
+            className="absolute top-[7px] right-0 left-0 hidden h-px origin-left bg-signal md:block"
+          />
+        )}
         {timeline.map((stop, index) => (
           <Reveal
             key={`${stop.title}-${index}`}
@@ -75,7 +79,12 @@ const StaticAbout = ({ about }: { about: About }) => (
       />
       <Parallax distance={50} className="flex flex-col gap-6">
         {about.paragraphs.map((paragraph, index) => (
-          <Reveal key={index} as="p" delay={index * 0.1} className="font-glyph text-lead text-pretty text-graphite">
+          <Reveal
+            key={index}
+            as="p"
+            delay={index * 0.1}
+            className="max-w-[62ch] font-glyph text-lead text-pretty text-graphite"
+          >
             {paragraph}
           </Reveal>
         ))}
@@ -136,8 +145,8 @@ const ACT: {
   facts: { enter: Window; count: Window; exit: Window };
   road: { enter: Window; scrub: Window };
 } = {
-  // The first stretch belongs to the title alone; the statement fades in after it.
-  statement: { ink: [0.12, 0.38], exit: [0.4, 0.47] },
+  // The statement fades in as the pin starts, so the title never stands alone over an empty stage.
+  statement: { ink: [0.06, 0.36], exit: [0.4, 0.47] },
   facts: { enter: [0.46, 0.53], count: [0.5, 0.66], exit: [0.68, 0.73] },
   road: { enter: [0.72, 0.77], scrub: [0.77, 0.97] },
 };
@@ -358,7 +367,7 @@ const PinnedAbout = ({ about }: { about: About }) => {
   return (
     <section id="about" data-cf-section="about" className="relative scroll-mt-20 bg-paper">
       <div ref={track} className="relative" style={{ height: `${100 + STORY_TRAVEL_SVH}svh` }}>
-        <div className="sticky top-0 flex h-svh flex-col overflow-clip px-page pt-[clamp(1.25rem,3svh,2rem)] pb-[clamp(1.5rem,5svh,3rem)]">
+        <div className="sticky top-0 flex h-svh flex-col overflow-clip px-page pt-[5.5rem] pb-[clamp(1.5rem,5svh,3rem)]">
           <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col">
             <SectionHeader header={about.header} compact />
             <div className="relative flex-1">
@@ -375,7 +384,12 @@ const PinnedAbout = ({ about }: { about: About }) => {
       <div className="px-page pt-[clamp(2rem,6svh,4rem)] pb-[clamp(4.5rem,12svh,8rem)]">
         <div className="mx-auto grid w-full max-w-[1440px] gap-10 lg:grid-cols-2 lg:gap-20">
           {about.paragraphs.map((paragraph, index) => (
-            <Reveal key={index} as="p" delay={index * 0.1} className="font-glyph text-lead text-pretty text-graphite">
+            <Reveal
+              key={index}
+              as="p"
+              delay={index * 0.1}
+              className="max-w-[62ch] font-glyph text-lead text-pretty text-graphite"
+            >
               {paragraph}
             </Reveal>
           ))}

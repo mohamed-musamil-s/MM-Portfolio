@@ -12,14 +12,31 @@ const text = (max: number) => z.string().trim().min(1).max(max);
 export const ILLUSTRATION_SCENES = ["manage", "construct", "content", "redesign", "upgrade"] as const;
 export type IllustrationScene = (typeof ILLUSTRATION_SCENES)[number];
 
+/**
+ * The maintenance film (docs/screens/MAINTENANCE_BUSINESS.md §5). Every word it
+ * shows, in the order it shows them.
+ */
 const illustrationSchema = z.object({
+  /** The new version, huge, with this line under it, e.g. "is on its way". */
+  opening: text(32),
+  /** First word alone (the dot is its i's tittle), then the whole line, e.g. "Hi, we're upgrading the system". */
+  intro: text(48),
+  /** Small line over every step's verb, e.g. "We". */
+  kicker: text(16),
+  /** Label: the verb first, in sentence case, e.g. "Redesign the UI" → "We / redesign / the UI". */
   steps: z
     .array(z.object({ scene: z.enum(ILLUSTRATION_SCENES), label: text(32) }))
     .min(1)
     .max(5),
-  /** Version tags shown in the "upgrade" scene. */
+  /** Version tags: the opening shows the new one, the "upgrade" scene counts from the old to the new. */
   versionFrom: text(8),
   versionTo: text(8),
+  /** Image path drawn as a halftone of dots in the finale; empty for a plain field of dots. */
+  portrait: z.string().trim().max(200),
+  /** Finale lines: `lead` without a full stop (the dot is its full stop), then `line`. */
+  closing: z.object({ lead: text(40), line: text(48) }),
+  /** Closing card: the name and a few tags. */
+  signature: z.object({ name: text(40), tags: z.array(text(24)).min(1).max(4) }),
 });
 
 const timelineSchema = z

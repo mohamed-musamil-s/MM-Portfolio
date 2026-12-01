@@ -74,8 +74,8 @@ const RoleDetail = ({ role, index, total }: { role: Role; index: number; total: 
     </h3>
     <ul className="grid gap-x-10 gap-y-3 xl:grid-cols-2">
       {role.highlights.map((highlight, item) => (
-        <li key={item} className="flex gap-3 font-glyph text-[0.98rem] leading-relaxed text-paper/70">
-          <span aria-hidden className="mt-[0.7em] h-px w-4 shrink-0 bg-signal" />
+        <li key={item} className="flex max-w-[62ch] gap-3 font-glyph text-[0.98rem] leading-[1.65] text-paper/70">
+          <span aria-hidden className="mt-[0.75em] h-px w-4 shrink-0 bg-paper/35" />
           <span>
             <Bold text={highlight} strongClassName="text-paper" />
           </span>
@@ -159,7 +159,7 @@ const Panels = ({ roles }: { roles: Role[] }) => {
                 active ? "pointer-events-none opacity-0" : "opacity-100",
               )}
             >
-              <span className="font-technical text-micro text-signal">{pad(index + 1)}</span>
+              <span className="font-technical text-micro opacity-60">{pad(index + 1)}</span>
               <span className="flex rotate-180 items-center gap-4 [writing-mode:vertical-rl]">
                 <span className="font-wide text-[1.35rem] font-semibold whitespace-nowrap uppercase">
                   {role.company}
@@ -244,7 +244,7 @@ const Stack = ({ roles }: { roles: Role[] }) => {
               onClick={() => setOpen(active ? -1 : index)}
               className="flex w-full items-center gap-4 p-5 text-left focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-signal"
             >
-              <span className="font-technical text-micro text-signal">{pad(index + 1)}</span>
+              <span className="font-technical text-micro opacity-60">{pad(index + 1)}</span>
               <span className="flex flex-1 flex-col gap-1">
                 <span className="font-wide text-lg leading-tight font-semibold uppercase">{role.company}</span>
                 <span className={cn("font-technical text-micro uppercase", active ? "text-paper/60" : "text-graphite")}>

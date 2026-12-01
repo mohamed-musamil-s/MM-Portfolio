@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useInView } from "motion/react";
+import { useMotionTheme } from "@/hooks/useMotionTheme";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { StatusDot } from "@/components/motion/StatusDot";
 import { cn } from "@/lib/shared/cn";
@@ -98,11 +99,18 @@ export const ChatForm = ({ form, host }: { form: Form; host: string }) => {
   const engaged = useRef(false);
   const frame = useRef<HTMLDivElement>(null);
   const inView = useInView(frame, { once: true, margin: "0px 0px -20% 0px" });
+  // Without motion the host answers at once: no "typing" beat, no pause for the celebration.
+  const { reducedMotion } = useMotionTheme();
 
   const push = (bubble: Omit<Bubble, "id">) => setBubbles((list) => [...list, { ...bubble, id: ++ids.current }]);
 
   /** The host "types" for a beat, then says it. */
   const say = (text: string, then?: () => void) => {
+    if (reducedMotion) {
+      push({ from: "host", text });
+      then?.();
+      return;
+    }
     setTyping(true);
     window.setTimeout(() => {
       setTyping(false);
@@ -190,10 +198,13 @@ export const ChatForm = ({ form, host }: { form: Form; host: string }) => {
       }
       // Only now, after the server accepted it: the check and the celebration, then the thank-you.
       setSendState("done");
-      window.setTimeout(() => {
-        setStep("sent");
-        say(`${fill(form.thanks.title, values)}\n${form.thanks.text}`);
-      }, THANKS_DELAY_MS);
+      window.setTimeout(
+        () => {
+          setStep("sent");
+          say(`${fill(form.thanks.title, values)}\n${form.thanks.text}`);
+        },
+        reducedMotion ? 0 : THANKS_DELAY_MS,
+      );
     } catch {
       setSendState("error");
       say(form.errors.failed);

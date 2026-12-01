@@ -1,230 +1,149 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
+import type { CSSProperties } from "react";
 import { cn } from "@/lib/shared/cn";
 import type { HomeContent } from "@/lib/shared/content/home-schema";
-import { EASE_PRINT } from "@/lib/motion/tokens";
 import { Section, SectionHeader } from "./section-kit";
 
 /*
- * Education (docs/screens/HOME_BUSINESS.md §6.3), a year odometer split.
- * Large screens: on the left a giant sticky year that rolls digit by digit
- * like an odometer; on the right the qualifications as cards, oldest first.
- * The card nearest the middle of the screen is in focus (ink), and the
- * odometer rolls to its years. Phones: the cards stacked, each showing its
- * own years large.
+ * Education (docs/screens/HOME_BUSINESS.md §6.3): certificates.
+ * Each qualification is a paper certificate: a double hairline frame, "Nº 01"
+ * and the years on top, the kicker over a signal rule, the degree large, the
+ * school, a signature line, and the badge as an orange wax seal.
+ * From xl: the certificates overlap like documents on a desk, oldest at the
+ * back, each one a step lower and to the right, tilted alternately; hovering
+ * one brings it to the front. Tablet: side by side. Phones: stacked. Each is
+ * tilted a touch.
+ * Motion: the first time the section comes into view, the certificates drop
+ * onto the pile one after another (back one first), settling from a little
+ * higher and more tilted on a soft spring; then each seal stamps down.
+ * Reduced motion: they are simply there.
  */
 
 type Education = HomeContent["education"];
 type Item = Education["items"][number];
 
-const ROLL = { type: "spring", stiffness: 80, damping: 17, mass: 1 } as const;
+/** The first four-digit year of a range ("2018 — 2021" → 2018); 0 when there is none. */
+const firstYear = (range: string) => Number(range.match(/\d{4}/)?.[0] ?? 0);
 
-const pad = (value: number) => String(value).padStart(2, "0");
+const serialOf = (index: number) => String(index + 1).padStart(2, "0");
 
-/** The four-digit years in a range ("2018 — 2021" → ["2018", "2021"]). */
-const yearsOf = (range: string) => range.match(/\d{4}/g) ?? [];
+/** Lands softly, a little overshoot at most: calm, not bouncy. */
+const SETTLE = { type: "spring", stiffness: 110, damping: 19, mass: 1 } as const;
+const VIEW = { once: true, margin: "0px 0px -18% 0px" } as const;
+/** Seconds between one certificate landing and the next. */
+const STAGGER = 0.18;
 
-/** One odometer wheel: the digits 0–9 stacked, rolled so the value shows. */
-const Wheel = ({ digit, delay }: { digit: number; delay: number }) => (
-  <span className="relative inline-block h-[1em] overflow-hidden">
-    <motion.span
-      className="flex flex-col"
-      initial={false}
-      animate={{ y: `${-digit}em` }}
-      transition={{ ...ROLL, delay }}
-    >
-      {Array.from({ length: 10 }, (_, value) => (
-        <span key={value} className="block h-[1em] leading-none">
-          {value}
-        </span>
-      ))}
-    </motion.span>
-  </span>
+/** The badge as a wax seal: an orange disc with a stitched ring. It stamps down after its certificate lands. */
+const Seal = ({ badge, delay }: { badge: string; delay: number }) => (
+  <motion.span
+    initial={{ scale: 1.35, rotate: -14, opacity: 0 }}
+    whileInView={{ scale: 1, rotate: 0, opacity: 1 }}
+    viewport={VIEW}
+    transition={{ ...SETTLE, stiffness: 260, damping: 18, delay }}
+    aria-hidden
+    className="relative grid size-22 shrink-0 place-items-center rounded-full bg-signal text-paper shadow-[inset_0_-6px_12px_rgb(0_0_0/0.18),0_10px_20px_-10px_rgb(0_0_0/0.45)] sm:size-26"
+  >
+    <span className="absolute inset-1.5 rounded-full border border-dashed border-paper/60" />
+    <span className="absolute inset-3.5 rounded-full border border-paper/30" />
+    <span className="relative font-wide text-xl font-bold tracking-tight uppercase sm:text-2xl">{badge}</span>
+  </motion.span>
 );
 
-/** A year on wheels; each wheel starts a beat after the one to its right, like a real counter. */
-const Odometer = ({ value, className }: { value: string; className?: string }) => {
-  const characters = Array.from(value);
-  return (
-    <span aria-label={value} className={cn("inline-flex leading-none tabular-nums", className)}>
-      {characters.map((character, index) => {
-        const digit = Number.parseInt(character, 10);
-        return Number.isNaN(digit) ? (
-          <span key={index} aria-hidden>
-            {character}
-          </span>
-        ) : (
-          <span key={index} aria-hidden>
-            <Wheel digit={digit} delay={(characters.length - 1 - index) * 0.06} />
-          </span>
-        );
-      })}
-    </span>
-  );
-};
-
-/** Index of the card whose centre is nearest the middle of the screen, from the scroll position. */
-const useFocusedCard = (count: number) => {
-  const cards = useRef<(HTMLLIElement | null)[]>([]);
-  const [focused, setFocused] = useState(0);
-  useEffect(() => {
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const middle = window.innerHeight / 2;
-      let best = 0;
-      let bestDistance = Number.POSITIVE_INFINITY;
-      cards.current.slice(0, count).forEach((card, index) => {
-        if (!card) return;
-        const box = card.getBoundingClientRect();
-        const distance = Math.abs(box.top + box.height / 2 - middle);
-        if (distance < bestDistance) {
-          bestDistance = distance;
-          best = index;
-        }
-      });
-      setFocused(best);
-    };
-    const onScroll = () => {
-      frame ||= window.requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
-  }, [count]);
-  return { cards, focused };
-};
-
-const Card = ({
+/**
+ * `underneath`: a certificate further down the pile (from xl). The one on top covers its right
+ * side, so its text and seal sit on the left, where it shows.
+ */
+const Certificate = ({
   item,
-  index,
-  total,
-  focused,
-  register,
+  serial,
+  kicker,
+  underneath,
+  order,
 }: {
   item: Item;
-  index: number;
-  total: number;
-  focused: boolean;
-  register: (element: HTMLLIElement | null) => void;
+  serial: string;
+  kicker: string;
+  underneath: boolean;
+  /** Position in the landing sequence (0 lands first). */
+  order: number;
 }) => (
-  <motion.li
-    ref={register}
-    initial={{ opacity: 0, x: 60 }}
-    whileInView={{ opacity: 1, x: 0 }}
-    viewport={{ once: true, margin: "0px 0px -10% 0px" }}
-    transition={{ duration: 0.9, ease: EASE_PRINT }}
-    className={cn(
-      "relative flex min-h-[clamp(20rem,46svh,28rem)] flex-col gap-5 overflow-hidden rounded-[2rem] border p-7 transition-colors duration-700 ease-print sm:p-9",
-      focused ? "border-ink bg-ink text-paper" : "border-ink/10 bg-paper text-ink",
-    )}
+  <motion.article
+    initial={{ opacity: 0, y: 64, rotate: order % 2 === 0 ? -3 : 3 }}
+    whileInView={{ opacity: 1, y: 0, rotate: 0 }}
+    viewport={VIEW}
+    transition={{ ...SETTLE, delay: order * STAGGER, opacity: { duration: 0.5, delay: order * STAGGER } }}
+    className="h-full bg-paper p-2.5 shadow-[0_34px_70px_-34px_rgb(0_0_0/0.5)] ring-1 ring-ink/10 sm:p-3.5"
   >
-    <div
-      className={cn(
-        "flex items-center justify-between font-technical text-micro uppercase transition-colors duration-700",
-        focused ? "text-paper/60" : "text-graphite",
-      )}
-    >
-      <span>
-        {pad(index + 1)} / {pad(total)}
-      </span>
-      <span>{item.year}</span>
+    {/* Double frame: a strong outer rule, a faint inner one. */}
+    <div className="h-full border border-ink/75 p-1">
+      <div className="flex h-full flex-col gap-8 border border-ink/20 px-5 py-6 sm:gap-10 sm:px-10 sm:py-9">
+        <div className="flex items-center justify-between gap-4 font-technical text-micro text-graphite uppercase">
+          <span>
+            Nº <span className="text-ink tabular-nums">{serial}</span>
+          </span>
+          <span className="text-ink tabular-nums">{item.year}</span>
+        </div>
+
+        <div
+          className={cn(
+            "flex flex-col items-center gap-4 text-center",
+            underneath && "xl:max-w-[72%] xl:items-start xl:text-left",
+          )}
+        >
+          <span className="font-technical text-micro text-graphite uppercase">{kicker}</span>
+          <span aria-hidden className="h-0.5 w-14 bg-signal" />
+          <h3 className="font-wide text-h2 leading-[1.04] text-balance uppercase">{item.title}</h3>
+          <p className="text-lg text-graphite">{item.org}</p>
+        </div>
+
+        <div
+          className={cn(
+            "mt-auto flex items-end justify-between gap-6",
+            underneath && "xl:flex-row-reverse xl:justify-end",
+          )}
+        >
+          <div className="flex min-w-0 flex-col gap-2">
+            <span aria-hidden className="h-px w-36 bg-ink/60 sm:w-56" />
+            <span className="truncate font-technical text-micro text-graphite uppercase">{item.org}</span>
+          </div>
+          <Seal badge={item.badge} delay={order * STAGGER + 0.45} />
+        </div>
+      </div>
     </div>
-    {/* Phones: the years large on the card itself (large screens have the odometer). */}
-    <span className="font-wide text-[clamp(2.6rem,12vw,4rem)] leading-none font-semibold text-transparent tabular-nums [-webkit-text-stroke:1.5px_var(--signal)] lg:hidden">
-      {item.year}
-    </span>
-    <span
-      className={cn(
-        "mt-auto grid size-16 place-items-center rounded-full font-wide text-base font-semibold transition-colors duration-700",
-        focused ? "bg-signal text-paper" : "border-2 border-signal text-signal",
-      )}
-    >
-      {item.badge}
-    </span>
-    <span className="font-wide text-[clamp(1.5rem,2.6vw,2.4rem)] leading-[1] font-semibold tracking-[-0.01em] uppercase">
-      {item.title}
-    </span>
-    <span
-      className={cn(
-        "font-glyph text-[1rem] transition-colors duration-700",
-        focused ? "text-paper/70" : "text-graphite",
-      )}
-    >
-      {item.org}
-    </span>
-  </motion.li>
+  </motion.article>
 );
 
 export const Education = ({ education }: { education: Education }) => {
-  // Oldest first, so the odometer counts forward.
-  const items = [...education.items].sort((a, b) => Number(yearsOf(a.year)[0] ?? 0) - Number(yearsOf(b.year)[0] ?? 0));
-  const { cards, focused } = useFocusedCard(items.length);
-  const current = items[focused] ?? items[0];
-  const [start, end] = current ? yearsOf(current.year) : [];
+  // Oldest first: it lies at the back of the pile, the latest on top.
+  const items = [...education.items].sort((a, b) => firstYear(a.year) - firstYear(b.year));
 
   return (
     <Section id="education">
       <SectionHeader header={education.header} />
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16">
-        {/* The odometer, held while the cards pass. */}
-        <div className="hidden lg:block">
-          <div className="sticky top-[24svh] flex flex-col gap-4">
-            {start ? (
-              <Odometer
-                value={start}
-                className="font-wide text-[clamp(6rem,14vw,13rem)] font-semibold tracking-[-0.04em]"
-              />
-            ) : (
-              <span className="font-wide text-[clamp(3rem,7vw,6rem)] leading-none font-semibold uppercase">
-                {current?.year}
-              </span>
+      <ol className="flex flex-col gap-10 md:grid md:grid-cols-2 md:items-start md:gap-6 xl:grid-cols-1 xl:gap-0 xl:pb-8">
+        {items.map((item, index) => (
+          <li
+            key={`${item.title}-${index}`}
+            // From xl: every certificate shares one grid cell, each a step lower and to the right.
+            // The sideways steps share 43% of the width, however many certificates there are.
+            style={{ "--step": index, "--shift": index / Math.max(1, items.length - 1) } as CSSProperties}
+            className={cn(
+              "relative xl:col-start-1 xl:row-start-1 xl:mt-[calc(var(--step)*7rem)] xl:ml-[calc(var(--shift)*43%)] xl:w-[57%] xl:hover:z-20",
+              index % 2 === 0 ? "-rotate-1 xl:-rotate-2" : "rotate-1 xl:rotate-[1.5deg]",
             )}
-            {end ? (
-              <span className="flex items-center gap-4 font-wide text-[clamp(2rem,4.4vw,4rem)] leading-none font-semibold text-transparent [-webkit-text-stroke:1.5px_var(--text-primary)]">
-                <span aria-hidden className="h-[0.08em] w-[1.2em] bg-signal" />
-                <Odometer value={end} />
-              </span>
-            ) : null}
-            <div className="relative mt-4 h-6 overflow-hidden font-technical text-micro text-graphite uppercase">
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.span
-                  key={focused}
-                  initial={{ y: "100%", opacity: 0 }}
-                  animate={{ y: "0%", opacity: 1 }}
-                  exit={{ y: "-100%", opacity: 0 }}
-                  transition={{ duration: 0.45, ease: EASE_PRINT }}
-                  className="absolute inset-0"
-                >
-                  {current?.badge} · {current?.org}
-                </motion.span>
-              </AnimatePresence>
-            </div>
-          </div>
-        </div>
-
-        <ol className="flex flex-col gap-6 lg:gap-[22svh] lg:py-[16svh]">
-          {items.map((item, index) => (
-            <Card
-              key={`${item.title}-${index}`}
+          >
+            <Certificate
               item={item}
-              index={index}
-              total={items.length}
-              focused={index === focused}
-              register={(element) => {
-                cards.current[index] = element;
-              }}
+              serial={serialOf(index)}
+              kicker={education.kicker}
+              underneath={index < items.length - 1}
+              order={index}
             />
-          ))}
-        </ol>
-      </div>
+          </li>
+        ))}
+      </ol>
     </Section>
   );
 };

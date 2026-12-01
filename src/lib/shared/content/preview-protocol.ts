@@ -13,6 +13,9 @@ export type PreviewableScreen = (typeof PREVIEWABLE_SCREENS)[number];
 /** Pages that read the shared record: its preview shows these. */
 export const SHARED_CONSUMERS = ["maintenance", "not-found"] as const satisfies readonly PreviewableScreen[];
 
+/** Other addresses for a preview, e.g. /preview/404 for the not-found page. */
+export const PREVIEW_ALIASES: Readonly<Record<string, PreviewableScreen>> = { "404": "not-found" };
+
 export const isPreviewableScreen = (value: string): value is PreviewableScreen =>
   (PREVIEWABLE_SCREENS as readonly string[]).includes(value);
 

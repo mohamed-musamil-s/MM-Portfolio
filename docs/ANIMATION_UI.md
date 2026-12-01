@@ -2,6 +2,8 @@
 
 Version 1.1, 2026-11-23 (status pill, custom cursor, depth stage). This document covers the motion system, the `<MagicIcon />` engine, the `<ActionButton />` architecture, and the shared hooks behind them. It also specifies the portfolio's flagship motion pipelines.
 
+> **Motion switch.** `PORTFOLIO_MOTION` in `src/lib/motion/tokens.ts` turns the public portfolio's motion on or off. It is **on** (turned back on 2026-12-01; it was off from 2026-11-28). Off: the portfolio's `<MotionProvider>` reports reduced motion for everyone, every section renders its static version, there is no smooth scroll and no splash, `MotionGlobalConfig.skipAnimations` is set and `html[data-motion="off"]` (globals.css) zeroes CSS transitions and keyframes. Visitors who ask their OS for reduced motion get the static versions either way. Smooth scroll: Lenis with `lerp` 0.085 (a calmer glide than the default 0.1), `wheelMultiplier` 0.95, native momentum on touch (`syncTouch: false`), driven from GSAP's ticker.
+
 Related documents:
 
 - [STYLE.md](STYLE.md): the public portfolio look.
@@ -13,10 +15,10 @@ Related documents:
 
 ### Two motion personalities, one codebase
 
-| Surface | Theme key | Feel |
-| --- | --- | --- |
-| Public portfolio | `portfolio` | editorial, kinetic, tactile, gallery-grade |
-| Admin studio (`/studio/...`) | `studio` | snappy, deterministic, precision-engineered, state-driven |
+| Surface                      | Theme key   | Feel                                                      |
+| ---------------------------- | ----------- | --------------------------------------------------------- |
+| Public portfolio             | `portfolio` | editorial, kinetic, tactile, gallery-grade                |
+| Admin studio (`/studio/...`) | `studio`    | snappy, deterministic, precision-engineered, state-driven |
 
 ### Reuse rule
 
@@ -31,11 +33,11 @@ Components read the theme from `<MotionProvider theme>` and change only **tokens
 
 ### Where shared code lives
 
-| Kind | Folder |
-| --- | --- |
-| Reusable components | `src/components/ui/` |
-| Reusable hooks | `src/hooks/` |
-| Framework-free motion logic and tokens | `src/lib/motion/` |
+| Kind                                   | Folder               |
+| -------------------------------------- | -------------------- |
+| Reusable components                    | `src/components/ui/` |
+| Reusable hooks                         | `src/hooks/`         |
+| Framework-free motion logic and tokens | `src/lib/motion/`    |
 
 ---
 
@@ -43,15 +45,15 @@ Components read the theme from `<MotionProvider theme>` and change only **tokens
 
 Each library owns one job. Two libraries must never animate the same property of the same element.
 
-| Library | Version | License | Owns | Loaded |
-| --- | --- | --- | --- | --- |
-| `motion` | 14.x | MIT | Element transforms (x, y, scale, rotate), springs, gestures (hover, tap), `AnimatePresence`, `MotionConfig` | Every animated client component |
-| `animejs` | 4.x | MIT | SVG **geometry**: path `d` morphing and stroke drawing (`createDrawable`). Later: staggered microtext decoding (`scrambleText`, `stagger`) | MagicIcon, kinetic type |
-| `gsap` + `@gsap/react` | 3.15 / 2.1 | **GSAP Standard License** (free, including commercial use, but **not** OSI open source) | Scroll choreography (`ScrollTrigger`, `Observer`) **and cinematic timelines**: multi-step, film-like sequences where many elements must stay in sync (e.g. the maintenance film). Inside such a component GSAP owns every element. | Portfolio scroll sections, `MaintenanceIllustration` |
-| `lenis` | 1.3.x | MIT | Inertial smooth scroll, driven from GSAP's ticker | Portfolio `MotionProvider` only |
-| `three`, `@react-three/fiber`, `@react-three/drei` | 0.187 / 9.8 / 10.7 | MIT | WebGL: halftone and ink-grain shader plane, depth cards | Portfolio hero only, through `next/dynamic` with `ssr: false` |
-| `radix-ui` | 1.8.x | MIT | Accessible headless primitives (`VisuallyHidden` now; Dialog, DropdownMenu, Tooltip and others when needed) | Where used |
-| `tailwind-variants`, `clsx`, `tailwind-merge` | n/a | MIT | Variant classes (`tv()`) and `cn()` | Everywhere |
+| Library                                            | Version            | License                                                                                 | Owns                                                                                                                                                                                                                               | Loaded                                                        |
+| -------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `motion`                                           | 14.x               | MIT                                                                                     | Element transforms (x, y, scale, rotate), springs, gestures (hover, tap), `AnimatePresence`, `MotionConfig`                                                                                                                        | Every animated client component                               |
+| `animejs`                                          | 4.x                | MIT                                                                                     | SVG **geometry**: path `d` morphing and stroke drawing (`createDrawable`). Later: staggered microtext decoding (`scrambleText`, `stagger`)                                                                                         | MagicIcon, kinetic type                                       |
+| `gsap` + `@gsap/react`                             | 3.15 / 2.1         | **GSAP Standard License** (free, including commercial use, but **not** OSI open source) | Scroll choreography (`ScrollTrigger`, `Observer`) **and cinematic timelines**: multi-step, film-like sequences where many elements must stay in sync (e.g. the maintenance film). Inside such a component GSAP owns every element. | Portfolio scroll sections, `MaintenanceIllustration`          |
+| `lenis`                                            | 1.3.x              | MIT                                                                                     | Inertial smooth scroll, driven from GSAP's ticker                                                                                                                                                                                  | Portfolio `MotionProvider` only                               |
+| `three`, `@react-three/fiber`, `@react-three/drei` | 0.187 / 9.8 / 10.7 | MIT                                                                                     | WebGL: halftone and ink-grain shader plane, depth cards                                                                                                                                                                            | Portfolio hero only, through `next/dynamic` with `ssr: false` |
+| `radix-ui`                                         | 1.8.x              | MIT                                                                                     | Accessible headless primitives (`VisuallyHidden` now; Dialog, DropdownMenu, Tooltip and others when needed)                                                                                                                        | Where used                                                    |
+| `tailwind-variants`, `clsx`, `tailwind-merge`      | n/a                | MIT                                                                                     | Variant classes (`tv()`) and `cn()`                                                                                                                                                                                                | Everywhere                                                    |
 
 **About GSAP.** Since 2025 every GSAP plugin (ScrollTrigger, SplitText, MorphSVG and the rest) is free to use. The license is still GSAP's own, not an open-source one. If a strictly OSI-licensed stack is ever required, motion's `useScroll` plus Lenis can replace ScrollTrigger.
 
@@ -118,16 +120,16 @@ src/lib/shared/
 
 From `src/lib/motion/tokens.ts`. Components never hardcode timing.
 
-| Token | `portfolio` | `studio` |
-| --- | --- | --- |
-| `duration.fast / base / slow` (s) | 0.24 / 0.48 / 0.9 | 0.12 / 0.18 / 0.28 |
-| `ease` | `EASE_PRINT` `[0.2, 0, 0, 1]` (same as `ease-print` in STYLE.md) | same |
-| `spring` (stiffness / damping / mass) | 220 / 24 / 0.9 (soft, no overshoot) | 620 / 40 / 0.6 (stiff, settles fast) |
-| `pressScale` | 0.98 | 0.97 (tactile detent) |
-| `magnetic` | radius 72px, strength 0.28 | off |
-| `statusHoldMs` success / error | 1600 / 2000 | 1200 / 1800 |
-| `drawStaggerMs` (icon mount draw) | 70 | 40 |
-| Smooth scroll (Lenis) | on | off |
+| Token                                 | `portfolio`                                                      | `studio`                             |
+| ------------------------------------- | ---------------------------------------------------------------- | ------------------------------------ |
+| `duration.fast / base / slow` (s)     | 0.24 / 0.48 / 0.9                                                | 0.12 / 0.18 / 0.28                   |
+| `ease`                                | `EASE_PRINT` `[0.2, 0, 0, 1]` (same as `ease-print` in STYLE.md) | same                                 |
+| `spring` (stiffness / damping / mass) | 220 / 24 / 0.9 (soft, no overshoot)                              | 620 / 40 / 0.6 (stiff, settles fast) |
+| `pressScale`                          | 0.98                                                             | 0.97 (tactile detent)                |
+| `magnetic`                            | radius 72px, strength 0.28                                       | off                                  |
+| `statusHoldMs` success / error        | 1600 / 2000                                                      | 1200 / 1800                          |
+| `drawStaggerMs` (icon mount draw)     | 70                                                               | 40                                   |
+| Smooth scroll (Lenis)                 | on                                                               | off                                  |
 
 Shared:
 
@@ -192,14 +194,14 @@ idle ──ARM──▶ arming ──DISARM──▶ idle
 
 ### API
 
-| Prop | Default | Notes |
-| --- | --- | --- |
-| `name` | (required) | `arrow-up-right` · `lock` · `copy` · `menu` · `sync` · `status` · `calibrate` |
-| `state` | `idle` | `idle` · `hover` · `active` · `loading` · `success` · `error`. The parent control drives it. |
-| `size` | 20 | px; the icon is drawn on a 24-unit grid |
-| `strokeWidth` | 1.5 | square caps |
-| `label` | (none) | Accessible name (`role="img"`). Leave it out next to a visible label; the icon is then `aria-hidden`. |
-| `drawOnMount` | `true` | Strokes draw in, staggered by `drawStaggerMs`. |
+| Prop          | Default    | Notes                                                                                                 |
+| ------------- | ---------- | ----------------------------------------------------------------------------------------------------- |
+| `name`        | (required) | `arrow-up-right` · `lock` · `copy` · `menu` · `sync` · `status` · `calibrate`                         |
+| `state`       | `idle`     | `idle` · `hover` · `active` · `loading` · `success` · `error`. The parent control drives it.          |
+| `size`        | 20         | px; the icon is drawn on a 24-unit grid                                                               |
+| `strokeWidth` | 1.5        | square caps                                                                                           |
+| `label`       | (none)     | Accessible name (`role="img"`). Leave it out next to a visible label; the icon is then `aria-hidden`. |
+| `drawOnMount` | `true`     | Strokes draw in, staggered by `drawStaggerMs`.                                                        |
 
 ### How it's built
 
@@ -215,15 +217,15 @@ idle ──ARM──▶ arming ──DISARM──▶ idle
 
 ### Icon behaviours
 
-| Icon | hover | active | loading | success | error |
-| --- | --- | --- | --- | --- | --- |
-| `arrow-up-right` (navigate, external) | retracts, then launches; a registration crosshair draws in at the target | stamps down (scale 0.82) | n/a | n/a | shake |
-| `lock` (auth) | shackle rises 1 unit | shackle presses in | shackle ticks | shackle lifts and swings open (pivot on the right leg) | shake + error colour |
-| `copy` (copy, export) | layers separate in depth | separated | n/a | squares erase, a hand-drawn check draws in, then settles back on reset | shake |
-| `menu` (drawer) | asymmetric rules lengthen | rules morph into the poster's hand-drawn X | n/a | n/a | n/a |
-| `sync` (DB, sync) | n/a | n/a | registration mark orbits continuously | decelerates into the next quarter turn and locks (centre dot) | shake |
-| `calibrate` (calibration, gear) | teeth extend into a gear | indexes an eighth of a turn | spins | ring and teeth erase, check draws in | shake |
-| `status` (inside ActionButton) | n/a | n/a | orbiting arc | check draws in | hand-drawn X draws in + shake |
+| Icon                                  | hover                                                                    | active                                     | loading                               | success                                                                | error                         |
+| ------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------ | ------------------------------------- | ---------------------------------------------------------------------- | ----------------------------- |
+| `arrow-up-right` (navigate, external) | retracts, then launches; a registration crosshair draws in at the target | stamps down (scale 0.82)                   | n/a                                   | n/a                                                                    | shake                         |
+| `lock` (auth)                         | shackle rises 1 unit                                                     | shackle presses in                         | shackle ticks                         | shackle lifts and swings open (pivot on the right leg)                 | shake + error colour          |
+| `copy` (copy, export)                 | layers separate in depth                                                 | separated                                  | n/a                                   | squares erase, a hand-drawn check draws in, then settles back on reset | shake                         |
+| `menu` (drawer)                       | asymmetric rules lengthen                                                | rules morph into the poster's hand-drawn X | n/a                                   | n/a                                                                    | n/a                           |
+| `sync` (DB, sync)                     | n/a                                                                      | n/a                                        | registration mark orbits continuously | decelerates into the next quarter turn and locks (centre dot)          | shake                         |
+| `calibrate` (calibration, gear)       | teeth extend into a gear                                                 | indexes an eighth of a turn                | spins                                 | ring and teeth erase, check draws in                                   | shake                         |
+| `status` (inside ActionButton)        | n/a                                                                      | n/a                                        | orbiting arc                          | check draws in                                                         | hand-drawn X draws in + shake |
 
 ### Adding an icon
 
@@ -252,29 +254,29 @@ The props are a discriminated union on `method`, so each method only accepts its
 
 ### Method matrix
 
-| `method` | HTTP intent | Element | Choreography | Default icon |
-| --- | --- | --- | --- | --- |
-| `submit` | POST | `<button>` (`type=submit` when there's no `onAction`) | Progress fill creeps to 90%, completes to 100% on success (lock-in), drains on error | status icon |
-| `async-fetch` | GET | `<button>` | Inline status icon: orbit, then check or X. Editorial variant inverts while loading. | status icon |
-| `navigate` | GET (route) | `next/link`, or `<a target=_blank>` when `external` | Label shifts forward 3px (directional momentum); arrow launches on hover and stamps on press | `arrow-up-right` |
-| `destructive` | DELETE | `<button>` | **Press and hold** (pointer, or Space/Enter) arms a fill meter for `holdMs` (default 1200). Releasing early cancels. A plain click does nothing. Then runs like `submit`. | status icon |
-| `copy` | n/a | `<button>` | Writes `copyText` to the clipboard; the copy icon morphs into a check | `copy` |
-| `toggle` | n/a | `<button aria-pressed>` | On/off. Editorial: stays ink-filled. Studio: accent fill. Icon `active` while on (menu becomes X). | `menu` |
+| `method`      | HTTP intent | Element                                               | Choreography                                                                                                                                                              | Default icon     |
+| ------------- | ----------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `submit`      | POST        | `<button>` (`type=submit` when there's no `onAction`) | Progress fill creeps to 90%, completes to 100% on success (lock-in), drains on error                                                                                      | status icon      |
+| `async-fetch` | GET         | `<button>`                                            | Inline status icon: orbit, then check or X. Editorial variant inverts while loading.                                                                                      | status icon      |
+| `navigate`    | GET (route) | `next/link`, or `<a target=_blank>` when `external`   | Label shifts forward 3px (directional momentum); arrow launches on hover and stamps on press                                                                              | `arrow-up-right` |
+| `destructive` | DELETE      | `<button>`                                            | **Press and hold** (pointer, or Space/Enter) arms a fill meter for `holdMs` (default 1200). Releasing early cancels. A plain click does nothing. Then runs like `submit`. | status icon      |
+| `copy`        | n/a         | `<button>`                                            | Writes `copyText` to the clipboard; the copy icon morphs into a check                                                                                                     | `copy`           |
+| `toggle`      | n/a         | `<button aria-pressed>`                               | On/off. Editorial: stays ink-filled. Studio: accent fill. Icon `active` while on (menu becomes X).                                                                        | `menu`           |
 
 ### Variant matrix
 
-| | `editorial-ink` (portfolio default) | `studio-action` (studio default) |
-| --- | --- | --- |
-| Base | `border-ink bg-paper`, uppercase `text-label` grotesk, `min-h-11` | `rounded-md border-input bg-card`, `text-sm`, `h-9` |
-| Hover | Liquid **ink wipe**: the fill layer scales in from the left; the label inverts through `mix-blend-difference`; four registration crosshairs slide in and **lock onto the corners** | Crisp **border illumination** (`border-accent`) |
-| Cursor | **Magnetic pull** (spring) within 72px | none |
-| Press | scale 0.98 | **Detent** scale 0.97 |
-| `tone="solid"` | Ink-filled pill, no wipe or corner marks, **no magnetic pull** (one primary action per screen) | n/a |
-| Focus | `outline-2 outline-offset-3 outline-ink` | `border-accent ring-3 ring-glow` |
-| Loading | ink fill (submit: progress) + status orbit | 2px accent progress bar (submit) or inline status orbit |
-| Success | fill completes + check | check + green **pulse ring** + `border-success` |
-| Error | fill drains, spring **shake**, mono error badge (ink only) | shake, `border-danger`, red badge (`401`, `500`), icon turns red |
-| Destructive | hold fills with ink | hold fills `bg-danger/12`, red text and border |
+|                | `editorial-ink` (portfolio default)                                                                                                                                                | `studio-action` (studio default)                                 |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Base           | `border-ink bg-paper`, uppercase `text-label` grotesk, `min-h-11`                                                                                                                  | `rounded-md border-input bg-card`, `text-sm`, `h-9`              |
+| Hover          | Liquid **ink wipe**: the fill layer scales in from the left; the label inverts through `mix-blend-difference`; four registration crosshairs slide in and **lock onto the corners** | Crisp **border illumination** (`border-accent`)                  |
+| Cursor         | **Magnetic pull** (spring) within 72px                                                                                                                                             | none                                                             |
+| Press          | scale 0.98                                                                                                                                                                         | **Detent** scale 0.97                                            |
+| `tone="solid"` | Ink-filled pill, no wipe or corner marks, **no magnetic pull** (one primary action per screen)                                                                                     | n/a                                                              |
+| Focus          | `outline-2 outline-offset-3 outline-ink`                                                                                                                                           | `border-accent ring-3 ring-glow`                                 |
+| Loading        | ink fill (submit: progress) + status orbit                                                                                                                                         | 2px accent progress bar (submit) or inline status orbit          |
+| Success        | fill completes + check                                                                                                                                                             | check + green **pulse ring** + `border-success`                  |
+| Error          | fill drains, spring **shake**, mono error badge (ink only)                                                                                                                         | shake, `border-danger`, red badge (`401`, `500`), icon turns red |
+| Destructive    | hold fills with ink                                                                                                                                                                | hold fills `bg-danger/12`, red text and border                   |
 
 ### Layer structure
 
@@ -316,13 +318,13 @@ A small, clean primary pill whose label follows the action's status. It reuses A
 />
 ```
 
-| State | Behaviour |
-| --- | --- |
-| Hover / focus | The fill dims (`bg-ink/85`). Nothing moves: no magnetic pull, brackets, halo or sheen. |
-| Press | Theme press scale (0.98). |
-| Loading | The label slides to the busy label; the sync icon orbits. |
-| Success | The label slides to the done label; the icon becomes an orange check; it settles back after `statusHoldMs`. |
-| Error | Shake (`SHAKE_KEYFRAMES`) and an X icon. |
+| State         | Behaviour                                                                                                   |
+| ------------- | ----------------------------------------------------------------------------------------------------------- |
+| Hover / focus | The fill dims (`bg-ink/85`). Nothing moves: no magnetic pull, brackets, halo or sheen.                      |
+| Press         | Theme press scale (0.98).                                                                                   |
+| Loading       | The label slides to the busy label; the sync icon orbits.                                                   |
+| Success       | The label slides to the done label; the icon becomes an orange check; it settles back after `statusHoldMs`. |
+| Error         | Shake (`SHAKE_KEYFRAMES`) and an X icon.                                                                    |
 
 - All labels sit in one grid cell, so the pill keeps the width of the longest label.
 - `CheckAgain` holds the busy state for at least 900ms so it can be read even when the API answers instantly.
@@ -336,27 +338,27 @@ Signal dot (exact) and a trailing ring (spring: stiffness 520, damping 38). Inte
 
 Pure CSS 3D (`perspective` + `preserve-3d`), no WebGL. The film SVG is the front face of a slab extruded 34px (top face newsprint, right face graphite with a signal edge strip). Around it, at different depths: a cube with a signal top (z 110, spins), an extruded six-layer signal gear (z 70, spins), a lit orb (z 140) and a version chip (z 90). A blurred floor shadow drifts against the lean.
 
-| Layer | Owner | Motion |
-| --- | --- | --- |
-| tilt | motion springs | Rests at a three-quarter view (rotateX -10°, rotateY -19°), leans up to 9° with the pointer. |
-| sway | GSAP | Slow idle drift (±4°, 6s yoyo). |
-| lift | GSAP | On every status check (manual or the minute poll): rises 46px toward the camera and turns frontal, a signal scan beam sweeps the screen, the outline pulses, props hop, spins speed up ×6, then everything settles. |
+| Layer | Owner          | Motion                                                                                                                                                                                                              |
+| ----- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| tilt  | motion springs | Rests at a three-quarter view (rotateX -10°, rotateY -19°), leans up to 9° with the pointer.                                                                                                                        |
+| sway  | GSAP           | Slow idle drift (±4°, 6s yoyo).                                                                                                                                                                                     |
+| lift  | GSAP           | On every status check (manual or the minute poll): rises 46px toward the camera and turns frontal, a signal scan beam sweeps the screen, the outline pulses, props hop, spins speed up ×6, then everything settles. |
 
 Reduced motion: a still three-quarter view; no loops or check sequence.
 
 ## 9. Shared hooks
 
-| Hook | Purpose |
-| --- | --- |
-| `useMotionTheme()` | Theme, tokens and reduced-motion flag. |
-| `useActionRunner()` | `run(action)`, `arm()`, `disarm()`, plus `state`. Used by ActionButton; reuse it for any async control (forms, menu items). |
-| `useMagnetic(enabled)` | Returns `anchorRef`, which you attach to a static wrapper, and the `x`/`y` springs for the moving element. Only active on fine pointers, with motion allowed, when the theme has `magnetic`. |
-| `useParallax(ref, { speed })` | Scrubbed ScrollTrigger drift. Cleanup comes from `useGSAP` context revert. Off under reduced motion. |
-| `useScrollVelocity()` | Smoothed, signed window scroll velocity (px/s) as a motion value. It drives `Marquee` and `VelocitySkew`. |
-| `usePointerParallax(depth)` | `x`/`y` springs that move up to `depth` px with the cursor (negative depth moves against it). Fine pointers only. |
-| `useMediaQuery(query)` | Live boolean for a CSS media query, `false` on the server. |
-| `useRedirectCountdown(seconds, onDone)` | `{ secondsLeft, progress, paused, togglePaused }`. Frame-driven; never counts time while the tab is hidden. Drives the 404 redirect. |
-| `useCountdown(targetAt, windowStart)` | `{ parts, overdue, progress }`, or `null` during SSR. Ticks on the second boundary and pauses while the tab is hidden. |
+| Hook                                    | Purpose                                                                                                                                                                                      |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useMotionTheme()`                      | Theme, tokens and reduced-motion flag.                                                                                                                                                       |
+| `useActionRunner()`                     | `run(action)`, `arm()`, `disarm()`, plus `state`. Used by ActionButton; reuse it for any async control (forms, menu items).                                                                  |
+| `useMagnetic(enabled)`                  | Returns `anchorRef`, which you attach to a static wrapper, and the `x`/`y` springs for the moving element. Only active on fine pointers, with motion allowed, when the theme has `magnetic`. |
+| `useParallax(ref, { speed })`           | Scrubbed ScrollTrigger drift. Cleanup comes from `useGSAP` context revert. Off under reduced motion.                                                                                         |
+| `useScrollVelocity()`                   | Smoothed, signed window scroll velocity (px/s) as a motion value. It drives `Marquee` and `VelocitySkew`.                                                                                    |
+| `usePointerParallax(depth)`             | `x`/`y` springs that move up to `depth` px with the cursor (negative depth moves against it). Fine pointers only.                                                                            |
+| `useMediaQuery(query)`                  | Live boolean for a CSS media query, `false` on the server.                                                                                                                                   |
+| `useRedirectCountdown(seconds, onDone)` | `{ secondsLeft, progress, paused, togglePaused }`. Frame-driven; never counts time while the tab is hidden. Drives the 404 redirect.                                                         |
+| `useCountdown(targetAt, windowStart)`   | `{ parts, overdue, progress }`, or `null` during SSR. Ticks on the second boundary and pauses while the tab is hidden.                                                                       |
 
 ---
 
@@ -387,12 +389,12 @@ Reduced motion: a still three-quarter view; no loops or check sequence.
 
 Each layer gets its own `useParallax` speed:
 
-| Layer | `speed` |
-| --- | --- |
-| Condensed type ("Mohamed") | 0.15 |
+| Layer                      | `speed`              |
+| -------------------------- | -------------------- |
+| Condensed type ("Mohamed") | 0.15                 |
 | Brush wordmark ("Musamil") | -0.1 (counter-drift) |
-| Registration crosshairs | 0.05 |
-| Photography | 0.25 |
+| Registration crosshairs    | 0.05                 |
+| Photography                | 0.25                 |
 
 - **Pinning:** ScrollTrigger pins the hero for one viewport.
 - **Mobile:** below `md`, only two layers move, at half speed.
@@ -411,14 +413,14 @@ Each layer gets its own `useParallax` speed:
 
 ## 11. Dual-theme token bindings
 
-| Concern | Portfolio (STYLE.md) | Studio (ADMIN_STYLE.md, provisional) |
-| --- | --- | --- |
-| Surface attribute | `data-surface="public"` | `data-surface="studio"` |
-| Motion provider | `<MotionProvider theme="portfolio">` | `<MotionProvider theme="studio">` |
-| Button variant | `editorial-ink` | `studio-action` |
-| Colours used by components | `paper`, `newsprint`, `ink`, `graphite`, `rule`, and `signal` (accent marks only, STYLE.md §2.5) | shadcn-style names: `background`, `card`, `foreground`, `muted-foreground`, `border`, `input`, `primary`, `primary-foreground`, `ring`, `destructive`, `success` (ADMIN_STYLE.md §2) |
-| Icon error colour (`--icon-error`) | `currentColor` (no colour) | `--studio-danger` |
-| Fonts | `font-grotesk`, `font-technical` | system sans, `font-mono` (until ADMIN_STYLE defines fonts) |
+| Concern                            | Portfolio (STYLE.md)                                                                             | Studio (ADMIN_STYLE.md, provisional)                                                                                                                                                 |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Surface attribute                  | `data-surface="public"`                                                                          | `data-surface="studio"`                                                                                                                                                              |
+| Motion provider                    | `<MotionProvider theme="portfolio">`                                                             | `<MotionProvider theme="studio">`                                                                                                                                                    |
+| Button variant                     | `editorial-ink`                                                                                  | `studio-action`                                                                                                                                                                      |
+| Colours used by components         | `paper`, `newsprint`, `ink`, `graphite`, `rule`, and `signal` (accent marks only, STYLE.md §2.5) | shadcn-style names: `background`, `card`, `foreground`, `muted-foreground`, `border`, `input`, `primary`, `primary-foreground`, `ring`, `destructive`, `success` (ADMIN_STYLE.md §2) |
+| Icon error colour (`--icon-error`) | `currentColor` (no colour)                                                                       | `--studio-danger`                                                                                                                                                                    |
+| Fonts                              | `font-grotesk`, `font-technical`                                                                 | system sans, `font-mono` (until ADMIN_STYLE defines fonts)                                                                                                                           |
 
 ---
 
@@ -478,5 +480,5 @@ The components were exercised on a temporary page (since removed) with both them
 
 **Not verified:**
 
-- Copy *success*: the in-app browser denies the `clipboard-write` permission. The error path was verified and the success path shares the same runner.
+- Copy _success_: the in-app browser denies the `clipboard-write` permission. The error path was verified and the success path shares the same runner.
 - The reduced-motion behaviour: the code paths are in place, but OS-level emulation wasn't available.

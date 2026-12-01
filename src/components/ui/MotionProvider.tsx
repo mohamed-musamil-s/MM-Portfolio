@@ -2,11 +2,11 @@
 
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
-import { MotionConfig, useReducedMotion } from "motion/react";
+import { MotionConfig, MotionGlobalConfig, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { MotionContext, type MotionContextValue } from "@/lib/motion/motion-context";
 import { gsap, ScrollTrigger } from "@/lib/motion/gsap";
-import { MOTION_THEMES, type MotionTheme } from "@/lib/motion/tokens";
+import { MOTION_THEMES, PORTFOLIO_MOTION, type MotionTheme } from "@/lib/motion/tokens";
 
 type MotionProviderProps = {
   theme: MotionTheme;
@@ -24,7 +24,16 @@ const useSmoothScroll = (enabled: boolean) => {
     if (!enabled) {
       return;
     }
-    const lenis = new Lenis({ autoRaf: false, lerp: 0.1, smoothWheel: true, anchors: { offset: -72 } });
+    // A slightly softer catch-up than the default (0.1) for a calmer glide; touch keeps the platform's own
+    // momentum scrolling, which is smoother on phones than an emulated one.
+    const lenis = new Lenis({
+      autoRaf: false,
+      lerp: 0.085,
+      smoothWheel: true,
+      syncTouch: false,
+      wheelMultiplier: 0.95,
+      anchors: { offset: -72 },
+    });
     const tick = (seconds: number) => lenis.raf(seconds * 1000);
 
     lenis.on("scroll", ScrollTrigger.update);
@@ -45,17 +54,42 @@ const useSmoothScroll = (enabled: boolean) => {
  * Mount one per surface: `theme="portfolio"` in the public shell,
  * `theme="studio"` in the studio layout.
  */
+/**
+ * With motion switched off for the portfolio (PORTFOLIO_MOTION), every animation the motion library
+ * would run completes at once and the page tells its CSS to drop transitions and keyframes
+ * (`html[data-motion="off"]` in globals.css). Undone when the surface unmounts (e.g. into the studio).
+ */
+const useMotionOff = (off: boolean) => {
+  useEffect(() => {
+    if (!off) {
+      return;
+    }
+    const skipped = MotionGlobalConfig.skipAnimations;
+    MotionGlobalConfig.skipAnimations = true;
+    document.documentElement.dataset.motion = "off";
+    return () => {
+      MotionGlobalConfig.skipAnimations = skipped;
+      delete document.documentElement.dataset.motion;
+    };
+  }, [off]);
+};
+
 export const MotionProvider = ({ theme, smoothScroll = theme === "portfolio", children }: MotionProviderProps) => {
-  const reducedMotion = useReducedMotion() ?? false;
+  const motionOff = theme === "portfolio" && !PORTFOLIO_MOTION;
+  const reducedMotion = (useReducedMotion() ?? false) || motionOff;
   const tokens = MOTION_THEMES[theme];
 
+  useMotionOff(motionOff);
   useSmoothScroll(smoothScroll && !reducedMotion);
 
   const value = useMemo<MotionContextValue>(() => ({ theme, tokens, reducedMotion }), [theme, tokens, reducedMotion]);
 
   return (
     <MotionContext value={value}>
-      <MotionConfig reducedMotion="user" transition={{ duration: tokens.duration.base, ease: tokens.ease }}>
+      <MotionConfig
+        reducedMotion={motionOff ? "always" : "user"}
+        transition={{ duration: tokens.duration.base, ease: tokens.ease }}
+      >
         {children}
       </MotionConfig>
     </MotionContext>

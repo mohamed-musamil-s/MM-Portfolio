@@ -144,12 +144,12 @@ const FeaturedTile = ({ award, label, total }: { award: Award; label: string; to
     <h3 className="relative max-w-[16ch] font-wide text-[clamp(1.8rem,3.4vw,3.2rem)] leading-[0.95] font-semibold tracking-[-0.02em] uppercase">
       {award.title}
     </h3>
-    <span className="relative font-technical text-micro text-signal uppercase">
+    <span className="relative font-technical text-micro text-paper/60 uppercase">
       {award.org}
       {award.year ? ` · ${award.year}` : ""}
     </span>
     {award.text ? (
-      <p className="relative max-w-[42ch] font-glyph text-[1rem] leading-relaxed text-paper/70">{award.text}</p>
+      <p className="relative max-w-[42ch] font-glyph text-[1rem] leading-[1.65] text-paper/70">{award.text}</p>
     ) : null}
   </Tile>
 );
@@ -157,15 +157,13 @@ const FeaturedTile = ({ award, label, total }: { award: Award; label: string; to
 const AwardTile = ({ award, order }: { award: Award; order: number }) => (
   <Tile tone="paper" order={order} className="md:col-span-3">
     <div className="relative flex items-start justify-between gap-4">
-      <span className="grid size-12 shrink-0 place-items-center rounded-full border-2 border-signal font-wide text-sm font-semibold text-signal">
+      <span className="grid size-12 shrink-0 place-items-center rounded-full border-2 border-ink/80 font-wide text-sm font-semibold text-ink">
         {award.badge}
       </span>
       <span className="font-technical text-micro text-graphite uppercase">{award.year || award.org}</span>
     </div>
     <h3 className="relative mt-auto font-wide text-[1.15rem] leading-tight font-semibold uppercase">{award.title}</h3>
-    {award.text ? (
-      <p className="relative font-glyph text-[0.9rem] leading-relaxed text-graphite">{award.text}</p>
-    ) : null}
+    {award.text ? <p className="relative font-glyph text-[0.9rem] leading-[1.65] text-graphite">{award.text}</p> : null}
   </Tile>
 );
 
@@ -176,7 +174,7 @@ const QuoteTile = ({ quote, label, order, tone }: { quote: Quote; label: string;
       aria-hidden
       className={cn(
         "relative -mb-4 font-wide text-[4.5rem] leading-[0.6]",
-        tone === "signal" ? "text-ink" : "text-signal",
+        tone === "ink" ? "text-paper/30" : "text-ink/25",
       )}
     >
       “
@@ -209,7 +207,7 @@ export const Recognition = ({ recognition }: { recognition: Recognition }) => {
           <AwardTile key={`${award.title}-${index}`} award={award} order={1 + index} />
         ))}
         {firstQuote ? (
-          <QuoteTile quote={firstQuote} label={recognition.quotesLabel} order={order++} tone="signal" />
+          <QuoteTile quote={firstQuote} label={recognition.quotesLabel} order={order++} tone="stone" />
         ) : null}
         {secondQuote ? (
           <QuoteTile quote={secondQuote} label={recognition.quotesLabel} order={order++} tone="ink" />

@@ -33,7 +33,7 @@ const headlineLines = (lines: readonly string[]): ReactNode[] =>
  * scrolling, clean ivory canvas, signal orange as the single accent.
  *
  *   header   animated MM. monogram · live status (orange beacon)
- *   middle   kicker, headline, short text, check-again, countdown | maintenance storyboard
+ *   middle   kicker, headline, short text, check-again, countdown | maintenance film (kinetic type, the orange dot)
  *   ruler    window timeline (orange elapsed line + now dot)
  *   footer   last checked · next check (polls every minute) · note
  *
@@ -88,8 +88,8 @@ export const MaintenanceScreen = ({ content, shared, windowStartText, targetText
             </InkReveal>
           </div>
 
-          <div className="relative hidden h-full max-h-[34rem] min-h-0 flex-col justify-center lg:col-span-5 lg:col-start-8 lg:flex">
-            <MaintenanceIllustration illustration={content.illustration} className="min-h-0 flex-1" />
+          <div className="relative hidden h-full max-h-[40rem] min-h-0 flex-col items-center justify-center lg:col-span-5 lg:col-start-8 lg:flex">
+            <MaintenanceIllustration illustration={content.illustration} className="max-w-full" />
           </div>
         </div>
 

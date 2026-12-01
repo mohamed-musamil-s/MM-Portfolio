@@ -198,10 +198,6 @@ export const SiteFooter = ({ footer }: { footer: Footer }) => {
           curtain ? "fixed inset-x-0 bottom-0 z-0" : "relative",
         )}
       >
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -bottom-[30vw] left-1/2 size-[70vw] -translate-x-1/2 rounded-full bg-signal/[0.12] blur-[140px]"
-        />
         <motion.div
           style={{ y: lift }}
           className="relative mx-auto flex w-full max-w-[1440px] flex-col gap-[clamp(1.25rem,4svh,2.75rem)]"
@@ -259,7 +255,7 @@ export const SiteFooter = ({ footer }: { footer: Footer }) => {
                   >
                     {item.word}
                   </span>
-                  <span className="font-technical text-[0.6rem] text-signal uppercase">{item.index}</span>
+                  <span className="font-technical text-[0.6rem] text-paper/50 uppercase">{item.index}</span>
                 </span>
               ))}
             </div>

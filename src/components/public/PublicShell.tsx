@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { CustomCursor } from "@/components/ui/CustomCursor";
 import { MotionProvider } from "@/components/ui/MotionProvider";
 import { cn } from "@/lib/shared/cn";
+import { StartAtTop } from "./StartAtTop";
 
 // Self-hosted by next/font at build time; exposed as the variables globals.css maps to font-grotesk / font-technical / font-brush.
 const grotesk = Inter_Tight({ subsets: ["latin"], variable: "--font-inter-tight", display: "swap" });
@@ -24,7 +25,7 @@ const display = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-
 /**
  * Root of every public page (docs/STYLE.md §1): activates the public token
  * surface, loads the three public typefaces, runs the portfolio motion theme
- * (Lenis, magnetic, parallax), mounts the orange custom cursor and lays the
+ * (Lenis, magnetic, parallax), starts every visit at the top, mounts the orange custom cursor and lays the
  * static paper grain on top.
  */
 export const PublicShell = ({ children }: { children: ReactNode }) => (
@@ -39,6 +40,7 @@ export const PublicShell = ({ children }: { children: ReactNode }) => (
     )}
   >
     <MotionProvider theme="portfolio">
+      <StartAtTop />
       {children}
       <CustomCursor />
     </MotionProvider>

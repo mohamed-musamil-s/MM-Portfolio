@@ -76,7 +76,7 @@ Below `lg`, the giant code stacks above the heading at a smaller size. Nothing s
 | Element | Motion | Reduced motion |
 | --- | --- | --- |
 | Heading, body, actions | Ink reveal on load (mask wipe, 0.14s stagger) | Shown at once |
-| Giant `404` | Digits rise in one by one; the orange dot drops last and settles | Static |
+| Giant `404` | **Enter:** the `ERROR` label slides in as its orange rule draws; each digit is **drawn**: a thin outline traces every contour (1.6s, slow in and out, 0.22s stagger), then the digit fills in solid and the outline fades; the orange dot drops last and lands with a soft bounce. The digits are SVG text measured from the font, so they keep the lettering's size and spacing.<br>**Idle:** the digits float a few pixels in a slow wave (about 4s a cycle); the dot bobs and breathes with them.<br>**Pointer (fine pointers):** the digits lean toward the cursor, the dot a little further, for depth. | Static: shown at once, no idle or pointer motion |
 | Countdown ring | Orange arc drains linearly; the number inside flips each second | Arc and number update without tweening |
 | Progress line | Fills left to right over the countdown | Updates in steps |
 | Pause | Ring dims and the label changes to `REDIRECT PAUSED` | Same |

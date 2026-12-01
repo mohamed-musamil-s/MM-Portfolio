@@ -5,7 +5,7 @@ import { ChatForm } from "./ChatForm";
 import { MaskRise, Reveal, Section, SectionHeader, isExternal } from "./section-kit";
 
 /*
- * Contact (docs/screens/HOME_BUSINESS.md §6.7): the headline huge across the
+ * Contact (docs/screens/HOME_BUSINESS.md §6.7): the headline as a subhead under the title,
  * top with the note under it; then the conversation (ChatForm, the contact
  * form told as a chat) beside a column with the email big and the details as
  * a data rail. Messages land in the studio's chat module
@@ -18,11 +18,11 @@ type Contact = HomeContent["contact"];
 export const Contact = ({ contact, owner }: { contact: Contact; owner: string }) => (
   <Section id="contact">
     <SectionHeader header={contact.header} />
-    <div className="mb-[clamp(2.5rem,7svh,4.5rem)] flex flex-col gap-6">
-      <h3 className="max-w-[18ch] font-wide text-[clamp(2.2rem,6vw,6rem)] leading-[0.95] font-semibold tracking-[-0.02em] uppercase">
+    <div className="mb-12 flex flex-col gap-6 md:mb-16">
+      <h3 className="max-w-[24ch] font-wide text-[clamp(1.6rem,3.4vw,3rem)] leading-[1.02] font-semibold tracking-[-0.015em] uppercase">
         <MaskRise>{contact.headline}</MaskRise>
       </h3>
-      <Reveal as="p" delay={0.1} className="max-w-[52ch] font-glyph text-lead text-pretty text-graphite">
+      <Reveal as="p" delay={0.1} className="max-w-[62ch] font-glyph text-lead text-pretty text-graphite">
         {contact.text}
       </Reveal>
     </div>

@@ -50,26 +50,6 @@ export const Parallax = ({
   );
 };
 
-/** The section number, giant and outlined, drifting behind the header on a slower layer. */
-const GhostIndex = ({ index, tone }: { index: string; tone: "paper" | "ink" }) => {
-  const { ref, y } = useParallax<HTMLSpanElement>(110);
-  return (
-    <motion.span
-      ref={ref}
-      aria-hidden
-      style={{ y }}
-      className={cn(
-        "pointer-events-none absolute -top-[0.12em] right-0 -z-10 font-wide text-[clamp(8rem,24vw,22rem)] leading-none font-semibold text-transparent select-none",
-        tone === "ink"
-          ? "[-webkit-text-stroke:1.5px_color-mix(in_srgb,var(--bg-primary)_16%,transparent)]"
-          : "[-webkit-text-stroke:1.5px_color-mix(in_srgb,var(--text-primary)_13%,transparent)]",
-      )}
-    >
-      {index}
-    </motion.span>
-  );
-};
-
 /** Fades and rises into place the first time it enters the viewport. */
 export const Reveal = ({
   children,
@@ -144,7 +124,7 @@ export const Section = ({
     data-cf-section={id}
     className={cn(
       // Clip sideways only: cards that slide in from the side never widen the page; sticky still works.
-      "relative scroll-mt-20 overflow-x-clip px-page py-[clamp(4.5rem,12svh,8rem)]",
+      "relative scroll-mt-20 overflow-x-clip px-page py-24 md:py-32 lg:py-36",
       tone === "ink" ? "bg-ink text-paper" : "bg-paper text-ink",
       className,
     )}
@@ -153,7 +133,7 @@ export const Section = ({
   </section>
 );
 
-/** Number and eyebrow on a hairline, the title massive in the wide face rising through a mask, the count on the right. */
+/** Number and eyebrow on a hairline, the title large in the wide face rising through a mask, the count on the right. */
 export const SectionHeader = ({
   header,
   tone = "paper",
@@ -167,10 +147,9 @@ export const SectionHeader = ({
   <header
     className={cn(
       "relative isolate flex flex-col gap-6",
-      compact ? "mb-[clamp(1.5rem,4svh,2.5rem)]" : "mb-[clamp(2.5rem,7svh,4.5rem)]",
+      compact ? "mb-[clamp(1.5rem,4svh,2.5rem)]" : "mb-12 md:mb-16 lg:mb-24",
     )}
   >
-    {compact ? null : <GhostIndex index={header.index} tone={tone} />}
     <Reveal
       y={0}
       className={cn(
@@ -179,7 +158,7 @@ export const SectionHeader = ({
       )}
     >
       <span className="flex items-center gap-3">
-        <span className="text-signal">{header.index}</span>
+        <span className={tone === "ink" ? "text-paper" : "text-ink"}>{header.index}</span>
         <span>{header.eyebrow}</span>
       </span>
       <span className="hidden sm:block">{header.count}</span>
@@ -187,7 +166,7 @@ export const SectionHeader = ({
     <h2
       className={cn(
         "font-wide leading-[0.92] font-semibold tracking-[-0.02em] uppercase",
-        compact ? "text-[clamp(2.2rem,min(5vw,9svh),4.6rem)]" : "text-[clamp(1.9rem,8vw,7.5rem)]",
+        compact ? "text-[clamp(2.2rem,min(5vw,9svh),4.6rem)]" : "text-[clamp(2.75rem,6.5vw,6.5rem)]",
       )}
     >
       <MaskRise>{header.title}</MaskRise>
@@ -242,7 +221,7 @@ export const Bold = ({ text, strongClassName }: { text: string; strongClassName?
   </>
 );
 
-/** A technology chip: logo icon (ink icons invert on dark), name; core skills marked with a signal ring. */
+/** A technology chip: logo icon (ink icons invert on dark), name; core skills marked with a darker ring. */
 export const TechChip = ({
   tech,
   dark = false,
@@ -258,7 +237,7 @@ export const TechChip = ({
       "inline-flex items-center rounded-full border font-medium whitespace-nowrap",
       small ? "gap-1.5 px-2.5 py-1 text-[0.72rem]" : "gap-2 px-3 py-1.5 text-[0.8125rem]",
       dark ? "border-paper/15 bg-paper/5 text-paper" : "border-ink/12 bg-paper text-ink",
-      tech.core && (dark ? "border-signal/60" : "border-signal/50"),
+      tech.core && (dark ? "border-paper/45" : "border-ink/45"),
     )}
   >
     {tech.icon ? (
@@ -275,7 +254,7 @@ export const TechChip = ({
         className={cn("object-contain", small ? "size-3.5" : "size-4", tech.ink && dark && "invert")}
       />
     ) : (
-      <span aria-hidden className="size-1.5 rounded-full bg-signal" />
+      <span aria-hidden className={cn("size-1.5 rounded-full", dark ? "bg-paper/50" : "bg-ink/40")} />
     )}
     {tech.name}
   </span>

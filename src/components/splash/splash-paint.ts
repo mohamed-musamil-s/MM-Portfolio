@@ -667,16 +667,33 @@ export const markOnScreen = (stage: Stage, t: number): Box => {
   };
 };
 
-/** The page's navbar logo (any element marked `data-brand-mark` outside the splash), or a top-left default. */
+/**
+ * Where an element rests, without the moves its ancestors are making right now: when the
+ * exit starts, the navbar may still be in its entrance's starting offset (e.g. 24px up).
+ */
+const restingBox = (element: Element): Box => {
+  const rect = element.getBoundingClientRect();
+  let dx = 0;
+  let dy = 0;
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    const { transform } = getComputedStyle(node);
+    if (transform && transform !== "none") {
+      const matrix = new DOMMatrixReadOnly(transform);
+      dx += matrix.m41;
+      dy += matrix.m42;
+    }
+  }
+  return { x: rect.left - dx, y: rect.top - dy, w: rect.width, h: rect.height };
+};
+
+/** The page's navbar logo (any element marked `data-brand-mark` outside the splash) at rest, or a top-left default. */
 export const navbarTarget = (splash: Element | undefined, width: number): Box => {
   const candidates = [...document.querySelectorAll("[data-brand-mark]")].filter(
     (element) => !splash?.contains(element),
   );
-  const rect = candidates
-    .map((element) => element.getBoundingClientRect())
-    .find((box) => box.width > 0 && box.height > 0);
-  if (rect) {
-    return { x: rect.left, y: rect.top, w: rect.width, h: rect.height };
+  const resting = candidates.map(restingBox).find((box) => box.w > 0 && box.h > 0);
+  if (resting) {
+    return resting;
   }
   const h = width < 640 ? 32 : 40;
   return { x: width < 640 ? 24 : 40, y: width < 640 ? 24 : 32, w: h * MONO_RATIO, h };

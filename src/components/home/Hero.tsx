@@ -192,10 +192,10 @@ const Details = ({ hero, ready }: { hero: HeroContent; ready: boolean }) => (
       className="flex flex-wrap items-center gap-3 font-technical text-micro font-medium uppercase"
     >
       <span className="text-ink">{hero.role}</span>
-      <span aria-hidden className="h-px w-14 bg-signal/70" />
+      <span aria-hidden className="h-px w-14 bg-ink/25" />
       <span className="font-glyph text-graphite">{hero.roleMeta}</span>
     </motion.p>
-    <motion.p {...rise(ready, 0.9)} className="max-w-[36rem] font-glyph text-lead text-pretty text-graphite">
+    <motion.p {...rise(ready, 0.9)} className="max-w-[62ch] font-glyph text-lead text-pretty text-graphite">
       {hero.intro}
     </motion.p>
     <motion.div {...rise(ready, 1.02)} className="flex flex-wrap items-center gap-3">
@@ -222,13 +222,9 @@ const Face = ({ hero, ready, scroll }: { hero: HeroContent; ready: boolean; scro
       aria-hidden
       className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,var(--border-ink)_1px,transparent_1px)] bg-size-[calc(100%/12)_100%] opacity-[0.045]"
     />
-    <div
-      aria-hidden
-      className="pointer-events-none absolute top-[20%] right-[8%] size-[46vw] rounded-full bg-signal/[0.07] blur-[120px]"
-    />
 
     {/* Portrait, bleeding off the right edge (large screens). */}
-    <div className="pointer-events-none absolute top-[9%] right-0 bottom-0 hidden w-[48%] lg:block">
+    <div className="pointer-events-none absolute top-[15%] right-0 bottom-0 hidden w-[42%] lg:block">
       <Portrait portrait={hero.portrait} ready={ready} style={scroll?.portrait} />
     </div>
 
@@ -246,7 +242,7 @@ const Face = ({ hero, ready, scroll }: { hero: HeroContent; ready: boolean; scro
       </div>
 
       {/* Portrait in the flow on phones and tablets. */}
-      <div className="relative mt-8 aspect-[1000/1074] w-full max-w-md self-center lg:hidden">
+      <div className="relative mt-8 aspect-[1000/1074] w-full max-w-sm self-center lg:hidden">
         <Portrait portrait={hero.portrait} ready={ready} />
       </div>
 
@@ -352,7 +348,7 @@ export const Hero = ({ hero }: { hero: HeroContent }) => {
                 ) : (
                   word
                 )}
-                <span aria-hidden className="size-[0.2em] rounded-full bg-signal" />
+                <span aria-hidden className="size-[0.2em] rounded-full bg-ink/25" />
               </span>
             ))}
           </Marquee>

@@ -104,6 +104,8 @@ export const recognitionSchema = z.object({
 /** Education / qualifications, its own section (§6.3). */
 export const educationSchema = z.object({
   header,
+  /** The line printed across the top of each certificate. */
+  kicker: text(48),
   items: z
     .array(z.object({ badge: text(4), title: text(60), org: text(60), year: text(24) }))
     .min(1)

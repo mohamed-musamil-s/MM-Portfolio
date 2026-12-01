@@ -53,7 +53,7 @@ const pad = (value: number) => String(value).padStart(2, "0");
 const GroupFace = ({ group }: { group: Group }) => (
   <>
     <div className="flex items-center justify-between font-technical text-micro uppercase">
-      <span className="text-signal">{group.index}</span>
+      <span className={group.dark ? "text-paper" : "text-ink"}>{group.index}</span>
       <span className={group.dark ? "text-paper/55" : "text-graphite"}>{pad(group.skills.length)} tools</span>
     </div>
     <h3 className="font-wide text-[1.35rem] leading-[1.02] font-semibold tracking-[-0.01em] uppercase">
@@ -200,7 +200,7 @@ const Stage = ({ skills }: { skills: Skills }) => {
       className="relative scroll-mt-20 bg-paper"
       style={{ height: `${100 + INTRO_SVH + (total - 1) * SVH_PER_GROUP}svh` }}
     >
-      <div className="sticky top-0 flex h-svh flex-col overflow-clip px-page pt-[clamp(1.25rem,3svh,2rem)] pb-6">
+      <div className="sticky top-0 flex h-svh flex-col overflow-clip px-page pt-[5.5rem] pb-6">
         <div className="relative z-10 mx-auto w-full max-w-[1440px]">
           <SectionHeader header={skills.header} compact />
         </div>
@@ -293,7 +293,7 @@ const Stage = ({ skills }: { skills: Skills }) => {
 const Legend = ({ legend }: { legend: Skills["legend"] }) => (
   <span className="flex flex-wrap items-center gap-x-5 gap-y-1 font-technical text-micro uppercase">
     <span className="flex items-center gap-2">
-      <span aria-hidden className="size-3 rounded-full border border-signal" />
+      <span aria-hidden className="size-3 rounded-full border border-ink/45" />
       {legend.core}
     </span>
     <span className="flex items-center gap-2 text-graphite">

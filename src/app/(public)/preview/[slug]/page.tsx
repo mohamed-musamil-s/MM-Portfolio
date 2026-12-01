@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { LivePreview } from "@/components/public/LivePreview";
 import { requireSession } from "@/lib/server/auth/guard";
 import { getScreenContent } from "@/lib/server/content/screens";
 import { getSectionVisibility } from "@/lib/server/settings/section-visibility";
-import { isPreviewableScreen } from "@/lib/shared/content/preview-protocol";
+import { isPreviewableScreen, PREVIEW_ALIASES } from "@/lib/shared/content/preview-protocol";
 import { ROUTES } from "@/lib/shared/routes";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +20,10 @@ const toJson = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
  */
 export default async function PreviewPage({ params }: PageProps<"/preview/[slug]">) {
   const { slug } = await params;
+  const alias = Object.hasOwn(PREVIEW_ALIASES, slug) ? PREVIEW_ALIASES[slug] : undefined;
+  if (alias) {
+    redirect(`${ROUTES.preview}/${alias}`);
+  }
   if (!isPreviewableScreen(slug)) {
     notFound();
   }

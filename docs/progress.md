@@ -374,6 +374,12 @@ Verified with a production build (`next start`) connected to Atlas:
 - Pulse reads Vercel Web Analytics: preview data locally and on dev, production data on production. `<Analytics />` collects visits on the public pages.
 - Dev DB: studio-shell has `editor.sections`, `launchpad.versions` and `pulse`.
 
+## 2026-12-01: Maintenance film follows the reference reel
+
+- The maintenance film is rebuilt to follow the reference film scene by scene: the version with a painted counter, "Hi" with the dot as its tittle, the step scenes (settings card, eight dots, wordmark, mark on guides, dense dot field with a counter), a halftone portrait finale and a signature card. 4:5 card (changed from 9:16 the same day), type in container units.
+- Dev DB: maintenance `illustration` has `opening`, `intro`, `kicker`, `portrait`, `closing`, `signature`, and the step labels are in sentence case (version 19).
+- [ ] Production: the maintenance content needs those `illustration` fields (same as the seed, with the real name and tags in `signature`), or /maintenance fails validation.
+
 ## Open items
 
 - [ ] Pulse: enable Web Analytics in the Vercel project. Locally `.env.local` has the project, team and token (2026-11-27). Web Analytics is enabled for md-musamil and Pulse reads it locally (0 visits so far). Hobby keeps 31 days, so the 90-day range shows the plan message. Still to do: add the three variables in Vercel (Preview and Production) and redeploy so visits are collected. Production studio-shell also needs `pulse.errors.disabled` and the new `pulse.errors.plan` text; `pulse.ranges.quarter` is no longer used. In Vercel, the owner adds all three for Preview and Production. Until then Pulse shows its setup card; the live data path is untested.
@@ -404,3 +410,4 @@ Verified with a production build (`next start`) connected to Atlas:
 - Mission Control: command banner, 7-day traffic, health check, activity timeline, recent messages.
 - Dev DB: studio-shell has `inbox.bell`, `launchpad.status`, `launchpad.outline`, `launchpad.versions.changedLabel`, and the new `missionControl` fields.
 - [ ] Production: the splash content needs `skipKey` ("Esc"), or the splash fails validation. Same as the seed.
+- [ ] Production: the home content needs `education.kicker` ("Certificate of qualification"), or the home page fails validation. Same as the seed.

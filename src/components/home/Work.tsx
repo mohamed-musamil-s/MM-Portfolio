@@ -26,7 +26,7 @@ const TONES = [
     card: "border-paper/10 bg-ink text-paper",
     muted: "text-paper/60",
     chip: "border-paper/20",
-    ghost: "[-webkit-text-stroke:1.5px_var(--signal)]",
+    ghost: "[-webkit-text-stroke:1.5px_rgb(255_255_255/0.35)]",
   },
   {
     card: "border-ink/10 bg-newsprint text-ink",
@@ -97,7 +97,7 @@ const CaseCard = ({ project, index, total, deck, stacked }: CardProps) => {
           <h3 className="font-wide text-[clamp(1.4rem,6vw,2.4rem)] leading-[0.95] font-semibold tracking-[-0.02em] [overflow-wrap:anywhere] uppercase lg:text-[clamp(1.9rem,3.4vw,3.4rem)]">
             {project.title}
           </h3>
-          <p className={cn("max-w-[46ch] font-glyph text-[1.02rem] leading-relaxed", tone.muted)}>{project.summary}</p>
+          <p className={cn("max-w-[62ch] font-glyph text-[1.02rem] leading-[1.65]", tone.muted)}>{project.summary}</p>
           <div className="mt-auto flex flex-wrap items-center gap-2">
             {project.tags.map((tag) => (
               <span

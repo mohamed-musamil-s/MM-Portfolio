@@ -113,6 +113,7 @@ const SCREENS = {
     },
     education: {
       header: { index: "03", eyebrow: "Learn / Build / Repeat", title: "Education", count: "" },
+      kicker: "Certificate of qualification",
       items: [{ badge: "BSc", title: "Your degree", org: "Your college", year: "2018 — 2021" }],
     },
     skills: {
@@ -244,15 +245,21 @@ const SCREENS = {
       hint: "This page checks by itself every minute, so there's no need to keep refreshing.",
     },
     illustration: {
+      opening: "is on its way",
+      intro: "Hi, we're upgrading the system",
+      kicker: "We",
       steps: [
-        { scene: "manage", label: "MANAGE THE SITE" },
-        { scene: "construct", label: "CONSTRUCT THE SCREEN" },
-        { scene: "content", label: "THINK THE CONTENT" },
-        { scene: "redesign", label: "REDESIGN THE UI" },
-        { scene: "upgrade", label: "UPGRADE THE VERSION" },
+        { scene: "manage", label: "Manage the site" },
+        { scene: "construct", label: "Construct the screen" },
+        { scene: "content", label: "Think the content" },
+        { scene: "redesign", label: "Redesign the UI" },
+        { scene: "upgrade", label: "Upgrade the version" },
       ],
       versionFrom: "V1.0",
       versionTo: "V2.0",
+      portrait: "/portraits/hero-portrait.svg",
+      closing: { lead: "Back very soon", line: "The next version is yours" },
+      signature: { name: "Your Name", tags: ["Design", "Development", "Motion"] },
     },
   },
   "not-found": {

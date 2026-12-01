@@ -1,6 +1,7 @@
 "use client";
 
-import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useAnimate } from "motion/react";
+import { useMotionTheme } from "@/hooks/useMotionTheme";
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/shared/cn";
 import { EASE_PRINT } from "@/lib/motion/tokens";
@@ -23,7 +24,7 @@ export const SendButton = ({ state, children }: { state: SendState; children: st
   const button = useRef<HTMLButtonElement>(null);
   const previous = useRef<SendState>(state);
   const [scope, animate] = useAnimate<HTMLSpanElement>();
-  const reduce = useReducedMotion();
+  const { reducedMotion: reduce } = useMotionTheme();
 
   useEffect(() => {
     const from = previous.current;

@@ -2,12 +2,12 @@
 
 import { AnimatePresence, motion, useMotionValueEvent, useScroll, useSpring } from "motion/react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { AnimatedMonogram } from "@/components/brand/AnimatedMonogram";
 import { RegistrationMark } from "@/components/motion/RegistrationMark";
 import { StatusDot } from "@/components/motion/StatusDot";
 import { usePreviewMode } from "@/components/public/preview-mode";
-import { useIntroReady } from "@/components/splash/splash-state";
+import { useIntroReady, useIntroState } from "@/components/splash/splash-state";
 import { useMagnetic } from "@/hooks/useMagnetic";
 import { useMotionTheme } from "@/hooks/useMotionTheme";
 import { cn } from "@/lib/shared/cn";
@@ -42,6 +42,30 @@ const useDropIn = (index: number) => {
     initial: { y: -24, opacity: 0 },
     animate: ready ? { y: 0, opacity: 1 } : { y: -24, opacity: 0 },
     transition: { delay: 0.2 + index * 0.12, duration: 0.7, ease: EASE_PRINT },
+  };
+};
+
+/**
+ * The logo's entrance. After the name splash its "MM." flies onto the monogram, so the logo doesn't
+ * drop in (that would be a second logo in a different place): the monogram appears the moment the
+ * flight lands, then the name beside it fades in. Without a splash it drops in like the other items.
+ */
+const useLogoEntrance = (): { row: object; mark?: CSSProperties; name?: CSSProperties } => {
+  const drop = useDropIn(0);
+  const { handoff, landed } = useIntroState();
+  if (!handoff) {
+    return { row: drop };
+  }
+  // Plain styles, applied with the render that flips `landed`: the monogram must be hidden for the
+  // whole flight and show on the very frame the splash goes.
+  return {
+    row: { initial: false, animate: { y: 0, opacity: 1 }, transition: { duration: 0 } },
+    mark: { opacity: landed ? 1 : 0 },
+    name: {
+      opacity: landed ? 1 : 0,
+      transform: landed ? "none" : "translateX(-8px)",
+      transition: landed ? "opacity 0.6s var(--ease-print) 0.1s, transform 0.6s var(--ease-print) 0.1s" : "none",
+    },
   };
 };
 
@@ -381,7 +405,7 @@ export const SiteNav = ({ nav }: { nav: Nav }) => {
   const [pill, setPill] = useState(false);
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  const logo = useDropIn(0);
+  const logo = useLogoEntrance();
 
   useMotionValueEvent(scrollY, "change", (y) => setPill(y > PILL_AFTER));
 
@@ -404,7 +428,7 @@ export const SiteNav = ({ nav }: { nav: Nav }) => {
       <header data-cf-section="nav" className="pointer-events-none fixed inset-x-0 top-0 z-40 px-page">
         <AnimatePresence>{open ? <IndexSheet nav={nav} active={active} onClose={close} /> : null}</AnimatePresence>
         <div className="relative mx-auto flex max-w-[1440px] items-center justify-between gap-4 py-4 lg:py-5">
-          <motion.div {...logo}>
+          <motion.div {...logo.row}>
             <Link
               href="/"
               aria-label="Home"
@@ -417,8 +441,12 @@ export const SiteNav = ({ nav }: { nav: Nav }) => {
                     : "border-transparent bg-transparent text-ink",
               )}
             >
-              <AnimatedMonogram className={cn("h-6 w-auto sm:h-7", open && "text-paper")} />
-              <NavName name={nav.name} muted={!open} />
+              <span style={logo.mark} className="block">
+                <AnimatedMonogram className={cn("h-6 w-auto sm:h-7", open && "text-paper")} />
+              </span>
+              <span style={logo.name}>
+                <NavName name={nav.name} muted={!open} />
+              </span>
             </Link>
           </motion.div>
           <div className="flex items-center gap-3">

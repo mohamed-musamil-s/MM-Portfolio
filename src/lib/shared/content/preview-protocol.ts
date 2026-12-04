@@ -7,11 +7,11 @@ import { z } from "zod";
  */
 
 /** Portfolio screens that render as a page (the shared record has no page of its own). */
-export const PREVIEWABLE_SCREENS = ["home", "splash", "maintenance", "not-found"] as const;
+export const PREVIEWABLE_SCREENS = ["home", "splash", "maintenance", "not-found", "offline"] as const;
 export type PreviewableScreen = (typeof PREVIEWABLE_SCREENS)[number];
 
 /** Pages that read the shared record: its preview shows these. */
-export const SHARED_CONSUMERS = ["maintenance", "not-found"] as const satisfies readonly PreviewableScreen[];
+export const SHARED_CONSUMERS = ["maintenance", "not-found", "offline"] as const satisfies readonly PreviewableScreen[];
 
 /** Other addresses for a preview, e.g. /preview/404 for the not-found page. */
 export const PREVIEW_ALIASES: Readonly<Record<string, PreviewableScreen>> = { "404": "not-found" };
@@ -21,6 +21,8 @@ export const isPreviewableScreen = (value: string): value is PreviewableScreen =
 
 /** Editor → frame. */
 export const toPreviewSchema = z.discriminatedUnion("type", [
+  /** Asks the frame to say "ready" again (it may have loaded before the editor listened). */
+  z.object({ source: z.literal("content-forge"), type: z.literal("hello") }),
   /** Current drafts (unsaved edits included) for the screen and the shared record. */
   z.object({ source: z.literal("content-forge"), type: z.literal("draft"), content: z.unknown(), shared: z.unknown() }),
   /** Texts of the field being edited, to outline where they appear. Empty clears. */

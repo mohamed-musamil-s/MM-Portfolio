@@ -99,10 +99,10 @@ export const StudioTopbar = ({ content, inbox }: { content: StudioShellContent; 
         </ol>
       </nav>
 
-      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+      <div className="flex shrink-0 items-center gap-3">
         <Today />
         <span aria-hidden className="hidden h-6 w-px bg-border md:block" />
-        <InboxBell copy={content.inbox.bell} initial={inbox} />
+        <InboxBell copy={content.inbox.bell} bot={content.inbox.bot} initial={inbox} />
         <OwnerChip content={content} />
       </div>
     </header>

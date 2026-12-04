@@ -10,8 +10,10 @@ import { homeContentSchema, type HomeContent } from "@/lib/shared/content/home-s
 import type { SectionVisibility } from "@/lib/shared/content/home-sections";
 import { splashContentSchema, type SplashContent } from "@/lib/shared/content/splash-schema";
 import { NotFoundScreen } from "@/components/not-found/NotFoundScreen";
+import { OfflineScreen } from "@/components/offline/OfflineScreen";
 import { maintenanceContentSchema, type MaintenanceContent } from "@/lib/shared/content/maintenance-schema";
 import { notFoundContentSchema, type NotFoundContent } from "@/lib/shared/content/not-found-schema";
+import { offlineContentSchema, type OfflineContent } from "@/lib/shared/content/offline-schema";
 import {
   toPreviewSchema,
   type FromPreviewMessage,
@@ -24,6 +26,7 @@ import { PreviewModeContext } from "./preview-mode";
 type Rendered =
   | { slug: "maintenance"; content: MaintenanceContent; shared: SharedContent }
   | { slug: "not-found"; content: NotFoundContent; shared: SharedContent }
+  | { slug: "offline"; content: OfflineContent; shared: SharedContent }
   | { slug: "home"; content: HomeContent; shared: SharedContent }
   | { slug: "splash"; content: SplashContent; shared: SharedContent };
 
@@ -48,25 +51,57 @@ const parseDraft = (slug: PreviewableScreen, content: unknown, shared: unknown):
     const result = splashContentSchema.safeParse(content);
     return result.success ? { slug, content: result.data, shared: sharedResult.data } : null;
   }
+  if (slug === "offline") {
+    const result = offlineContentSchema.safeParse(content);
+    return result.success ? { slug, content: result.data, shared: sharedResult.data } : null;
+  }
   const result = notFoundContentSchema.safeParse(content);
   return result.success ? { slug, content: result.data, shared: sharedResult.data } : null;
 };
 
 const HIT = "data-cf-hit";
-/** Text compared without spaces or case: split letters and CSS case changes still match. */
-const squash = (text: string) => text.replace(/\s+/g, "").toLowerCase();
+/** After a jump into a pinned section or opening an item, how long the page takes to settle (a stop rolls in, a role opens). */
+const SETTLE_MS = 700;
+/**
+ * Text compared without spaces, case or bold markers: split letters, CSS case changes and
+ * `**bold**` in a field (shown as bold, without the stars) still match.
+ */
+const squash = (text: string) => text.replace(/\s+|\*\*/g, "").toLowerCase();
 
-/** The part of the page a field lives in: its section, or the whole page. Null when that section isn't shown. */
-const scopeRoot = (scope: string | null | undefined): Element | null =>
+/**
+ * The parts of the page a field lives in: its section (a section may have more than one part, like
+ * the hero and its marquee band), or the whole page. Empty when that section isn't shown.
+ */
+const scopeRoots = (scope: string | null | undefined): Element[] =>
   scope
-    ? document.querySelector(`[data-cf-section="${CSS.escape(scope)}"]`)
-    : (document.querySelector("main") ?? document.body);
+    ? [...document.querySelectorAll(`[data-cf-section="${CSS.escape(scope)}"]`)]
+    : [document.querySelector("main") ?? document.body];
+
+/** A duplicate visual copy (`data-cf-copy`, e.g. a button's rolling label): never a match. */
+const isCopy = (element: Element) => element.closest("[data-cf-copy]") !== null;
 
 const isVisible = (element: Element) => {
   const box = element.getBoundingClientRect();
   if (box.width <= 2 || box.height <= 2) return false;
   const style = window.getComputedStyle(element);
-  return style.visibility !== "hidden" && style.display !== "none";
+  if (style.display === "none") return false;
+  // A layer of a pinned section waiting for its turn is hidden only until the preview scrolls to it.
+  return style.visibility !== "hidden" || element.closest("[data-cf-at]") !== null;
+};
+
+/**
+ * Where to scroll so a pinned section shows the element: the section's scroll track carries
+ * `data-cf-pin`, and the layer holding the element `data-cf-at`, the share of the track's scroll
+ * (0–1) at which that layer is fully shown. Null when the element isn't in a pinned layer.
+ */
+const pinnedScrollTop = (element: Element): number | null => {
+  const layer = element.closest("[data-cf-at]");
+  const pin = layer?.closest("[data-cf-pin]");
+  if (!layer || !(pin instanceof HTMLElement)) return null;
+  const at = Number(layer.getAttribute("data-cf-at"));
+  if (!Number.isFinite(at)) return null;
+  const travel = Math.max(0, pin.offsetHeight - window.innerHeight);
+  return pin.getBoundingClientRect().top + window.scrollY + travel * Math.min(1, Math.max(0, at));
 };
 
 /** Visible text of an element, leaving out duplicate visual copies (`data-cf-copy`, e.g. rolling letters). */
@@ -93,6 +128,7 @@ const attributeMatches = (root: Element, raw: string[]): Element[] => {
     }
   };
   return [...root.querySelectorAll("a[href], img, input, textarea, [title]")].filter((element) => {
+    if (isCopy(element)) return false;
     if (element instanceof HTMLAnchorElement && sameValue(element.getAttribute("href"))) return true;
     if (element instanceof HTMLImageElement) {
       const source = decoded(element.getAttribute("src") ?? "");
@@ -111,38 +147,40 @@ const visibleContainer = (element: Element, root: Element): Element | null => {
   return null;
 };
 
+/** Every element of the section's parts, the parts included. */
+const elementsOf = (roots: Element[]): Element[] => roots.flatMap((root) => [root, ...root.querySelectorAll("*")]);
+
 /**
- * Where the value shows inside `root`: the smallest elements whose text is exactly it (else contains it),
- * plus elements carrying it in an attribute. When it is in the page but not shown right now, the
- * nearest visible container stands in.
+ * Where the value shows inside the section (all its parts at once, so an exact match in one part
+ * beats a partial one in another): the smallest elements whose text is exactly it (else contains
+ * it), plus elements carrying it in an attribute. When it is in the page but not shown right now,
+ * the nearest visible container stands in.
  */
-const findMatches = (root: Element, raw: string[]): Element[] => {
+const findMatches = (roots: Element[], raw: string[]): Element[] => {
   const wanted = raw.map(squash).filter((text) => text.length >= 1);
-  const contains = (element: Element) => wanted.some((text) => textOf(element).includes(text));
-  const smallestAll = [root, ...root.querySelectorAll("*")].filter(
-    (element) => contains(element) && ![...element.children].some(contains),
-  );
+  const contains = (element: Element) => !isCopy(element) && wanted.some((text) => textOf(element).includes(text));
+  const smallestAll = elementsOf(roots).filter((element) => contains(element) && ![...element.children].some(contains));
   const smallest = smallestAll.filter(isVisible);
   const exact = smallest.filter((element) => wanted.includes(textOf(element)));
   // A short value ("01", "5+") inside longer text is almost always a different text: don't outline it.
   const partial = wanted.some((text) => text.length >= 4) ? smallest : [];
   const byText = exact.length > 0 ? exact : partial;
-  const byAttribute = attributeMatches(root, raw).filter(isVisible);
+  const byAttribute = roots.flatMap((root) => attributeMatches(root, raw)).filter(isVisible);
   const hits = [...new Set([...byText, ...byAttribute])];
   if (hits.length > 0) return hits;
   // Same rule for text that isn't shown right now: short values only where they stand alone.
   const sources = smallestAll.filter(
     (element) => wanted.includes(textOf(element)) || wanted.some((text) => text.length >= 4),
   );
-  const standIns = sources.map((element) => visibleContainer(element, root)).filter((element) => element !== null);
+  const standIns = sources
+    .map((element) => {
+      const root = roots.find((part) => part.contains(element));
+      return root ? visibleContainer(element, root) : null;
+    })
+    .filter((element) => element !== null);
   return [...new Set(standIns)];
 };
 
-/**
- * Outlines where the focused field's text appears, inside its section, and
- * brings the first match into view. Generic on purpose: no screen needs to
- * know about the editor beyond its `data-cf-section` attribute.
- */
 const area = (element: Element) => {
   const box = element.getBoundingClientRect();
   return box.width * box.height;
@@ -243,12 +281,21 @@ const widenToHits = (container: Element, root: Element, hits: Element[]): Elemen
  * projects with the same period) resolve to the right copy, and when the field isn't shown right
  * now (a collapsed role) the item itself is outlined.
  */
-const locate = (root: Element, texts: string[], context: string[][]): Element[] => {
-  const hits = findMatches(root, texts);
-  const container = itemContainer(root, context);
-  if (!container) return hits;
+const locate = (roots: Element[], texts: string[], context: string[][]): Element[] => {
+  const hits = findMatches(roots, texts);
+  const container = roots.map((part) => itemContainer(part, context)).find((found) => found !== null) ?? null;
+  const root = container ? roots.find((part) => part.contains(container)) : undefined;
+  if (!container || !root) return hits;
   const inside = hits.filter((hit) => container.contains(hit));
   if (inside.length > 0) return inside;
+  // The item may print the value inside longer text (an award's org beside its year) while other items
+  // print it alone, so their exact matches won above: look inside the item on its own.
+  const local = findMatches([container], texts);
+  if (local.length > 0) return local;
+  // The item holds the value but doesn't show it right now (a road stop's org, read out only while
+  // that stop is in focus): the item stands in, rather than the same words elsewhere in the section.
+  const wanted = texts.map(squash).filter((text) => text.length >= 1);
+  if (wanted.some((text) => textOf(container).includes(text))) return [container];
   const wider = widenToHits(container, root, hits);
   if (wider) return hits.filter((hit) => wider.contains(hit));
   // One match elsewhere in the section (a skill chip away from its group's text) counts, unless it
@@ -257,17 +304,35 @@ const locate = (root: Element, texts: string[], context: string[][]): Element[] 
   return own.length === 1 ? own : [container];
 };
 
-const highlight = (texts: string[], scope: string | null | undefined, context: string[][], reveal: boolean): number => {
+/**
+ * Outlines where the focused field's text appears, inside its section, and, for a newly focused
+ * field, brings the first match into view. Generic on purpose: screens only mark their sections
+ * (`data-cf-section`) and, when pinned, where each layer shows (`data-cf-pin`, `data-cf-at`).
+ * `jumped`: the page scrolled into a pinned section or opened an item, and is still settling.
+ */
+const highlight = (
+  texts: string[],
+  scope: string | null | undefined,
+  context: string[][],
+  reveal: boolean,
+): { matches: number; jumped: boolean } => {
   document.querySelectorAll(`[${HIT}]`).forEach((element) => element.removeAttribute(HIT));
-  const root = scopeRoot(scope);
-  if (texts.every((text) => text.trim() === "") || !root) {
-    return 0;
+  const roots = scopeRoots(scope);
+  if (texts.every((text) => text.trim() === "") || roots.length === 0) {
+    return { matches: 0, jumped: false };
   }
-  const hits = locate(root, texts, context);
+  const hits = locate(roots, texts, context);
   hits.forEach((element) => element.setAttribute(HIT, ""));
   const first = hits[0];
+  const pinned = first ? pinnedScrollTop(first) : null;
+  // A collapsed item (a role's strip) carries `data-cf-open`: open it, so the field itself shows.
+  const opener = reveal ? first?.closest("[data-cf-open]") : null;
+  if (opener instanceof HTMLElement) opener.click();
   if (reveal && first) {
-    if (scope === "nav") {
+    if (pinned !== null) {
+      // On screen is not enough in a pinned section: the layer may not have come in yet. Go to where it shows.
+      window.scrollTo({ top: pinned, behavior: "instant" });
+    } else if (scope === "nav") {
       // The navbar is fixed and hides while scrolling down: go to the top, where it shows.
       window.scrollTo({ top: 0, behavior: "instant" });
     } else if (scope === "footer") {
@@ -280,19 +345,19 @@ const highlight = (texts: string[], scope: string | null | undefined, context: s
       }
     }
   }
-  return hits.length;
+  return { matches: hits.length, jumped: reveal && (pinned !== null || opener instanceof HTMLElement) };
 };
 
-/** Scrolls the home preview to a section: its anchor, the footer, or the top for the navbar, hero and page details. */
+/** Scrolls the home preview to a section: its anchor, the very end for the footer, or the top for the navbar, hero and page details. */
 const showSection = (section: string | null) => {
   // Lets screens react to the section being edited (the navbar opens its index for "nav").
   window.dispatchEvent(new CustomEvent(PREVIEW_SECTION_EVENT, { detail: section }));
-  const target =
-    section === "footer"
-      ? document.querySelector("footer")
-      : section && !["nav", "hero", "meta"].includes(section)
-        ? document.getElementById(section)
-        : null;
+  if (section === "footer") {
+    // The footer is a curtain fixed behind the page (its box is not a page position): it shows at the very end.
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+    return;
+  }
+  const target = section && !["nav", "hero", "meta"].includes(section) ? document.getElementById(section) : null;
   if (target) {
     window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY, behavior: "instant" });
   } else {
@@ -355,6 +420,10 @@ export const LivePreview = ({
       if (!message.success) {
         return;
       }
+      if (message.data.type === "hello") {
+        reply({ source: "content-forge-preview", type: "ready" });
+        return;
+      }
       if (message.data.type === "focus") {
         setFocus({
           texts: message.data.texts,
@@ -384,9 +453,16 @@ export const LivePreview = ({
   const focusKey = JSON.stringify(focus);
   const revealed = useRef<string | null>(null);
   useLayoutEffect(() => {
-    const matches = highlight(focus.texts, focus.scope, focus.context, revealed.current !== focusKey);
+    const { matches, jumped } = highlight(focus.texts, focus.scope, focus.context, revealed.current !== focusKey);
     revealed.current = focusKey;
     reply({ source: "content-forge-preview", type: "status", valid, matches });
+    if (!jumped) return;
+    // Some text shows only once the page settles (a stop on the road, an opened role): outline again then.
+    const timer = window.setTimeout(() => {
+      const settled = highlight(focus.texts, focus.scope, focus.context, false);
+      reply({ source: "content-forge-preview", type: "status", valid, matches: settled.matches });
+    }, SETTLE_MS);
+    return () => window.clearTimeout(timer);
   }, [focus, focusKey, rendered, valid]);
 
   if (!rendered) {
@@ -406,6 +482,8 @@ export const LivePreview = ({
           windowStartText={formatDateUtc(rendered.content.timeline.windowStart)}
           targetText={formatDateUtc(rendered.content.timeline.targetAt)}
         />
+      ) : rendered.slug === "offline" ? (
+        <OfflineScreen content={rendered.content} shared={rendered.shared} />
       ) : (
         <NotFoundScreen content={rendered.content} shared={rendered.shared} />
       )}

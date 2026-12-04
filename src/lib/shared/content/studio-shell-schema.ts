@@ -54,6 +54,8 @@ export const studioShellContentSchema = z.object({
     invalid: text(120),
     failed: text(120),
     noFields: text(64),
+    /** A home section switched off in Launchpad: listed but not editable, with a link to Launchpad. */
+    hiddenSection: z.object({ tag: text(16), title: text(48), text: text(160), action: text(32) }),
     addItem: text(24),
     removeItem: text(24),
     characters: text(24),
@@ -122,6 +124,24 @@ export const studioShellContentSchema = z.object({
     you: text(24),
     updated: text(64),
     failed: text(120),
+    /** Chat workspace (docs/screens/STUDIO_INBOX_BUSINESS.md §3). Placeholder: {n}. */
+    started: text(80),
+    days: z.object({ today: text(24), yesterday: text(24) }),
+    composer: z.object({ placeholder: text(80), send: text(24), soon: text(40) }),
+    details: z.object({
+      title: text(32),
+      open: text(40),
+      close: text(24),
+      lastMessage: text(32),
+      messages: text(24),
+    }),
+    copyEmail: text(24),
+    emailCopied: text(40),
+    messageCount: text(24),
+    /** Chat bot conversations (docs/components/ASSISTANT_BUSINESS.md): the row tag, the name shown, the sender label. */
+    bot: z.object({ tag: text(16), visitor: text(32), sender: text(24), noEmail: text(160) }),
+    /** The source filter under the pills: where conversations came from. */
+    sources: z.object({ label: text(24), all: text(24), form: text(24), assistant: text(24) }),
     /** The topbar bell: unread messages at a glance. Placeholder: {n}. */
     bell: z.object({
       label: text(40),

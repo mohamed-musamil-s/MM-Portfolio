@@ -107,17 +107,24 @@ export const MaskRise = ({
   </motion.span>
 );
 
-/** A full-width section with the page margins, anchored for the navbar links. */
+/**
+ * A full-width section with the page margins, anchored for the navbar links.
+ * `screen`: from `lg` the section is exactly one screen tall, like the pinned sections: the frame
+ * starts under the corner navbar, the header is compact, and the content fills the rest (it gets a
+ * flex column, so a child with `flex-1 min-h-0` takes the remaining height).
+ */
 export const Section = ({
   id,
   children,
   className,
   tone = "paper",
+  screen = false,
 }: {
   id: string;
   children: ReactNode;
   className?: string;
   tone?: "paper" | "ink";
+  screen?: boolean;
 }) => (
   <section
     id={id}
@@ -125,11 +132,14 @@ export const Section = ({
     className={cn(
       // Clip sideways only: cards that slide in from the side never widen the page; sticky still works.
       "relative scroll-mt-20 overflow-x-clip px-page py-16 md:py-20",
+      screen && "lg:flex lg:h-svh lg:min-h-[36rem] lg:flex-col lg:pt-[5.5rem] lg:pb-6",
       tone === "ink" ? "bg-ink text-paper" : "bg-paper text-ink",
       className,
     )}
   >
-    <div className="relative mx-auto w-full max-w-[1440px]">{children}</div>
+    <div className={cn("relative mx-auto w-full max-w-[1440px]", screen && "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col")}>
+      {children}
+    </div>
   </section>
 );
 
@@ -141,13 +151,15 @@ export const SectionHeader = ({
 }: {
   header: Header;
   tone?: "paper" | "ink";
-  /** Smaller title and spacing, for pinned sections that must fit one screen. */
-  compact?: boolean;
+  /** Smaller title and spacing, for sections that must fit one screen: always, or from `lg` only. */
+  compact?: boolean | "lg";
 }) => (
   <header
     className={cn(
-      "relative isolate flex flex-col gap-6",
-      compact ? "mb-[clamp(1.5rem,4svh,2.5rem)]" : "mb-10 md:mb-12 lg:mb-14",
+      "relative isolate flex shrink-0 flex-col gap-6",
+      compact === true && "mb-[clamp(1.5rem,4svh,2.5rem)]",
+      compact === false && "mb-10 md:mb-12 lg:mb-14",
+      compact === "lg" && "mb-10 md:mb-12 lg:mb-[clamp(1.5rem,4svh,2.5rem)] lg:gap-[clamp(0.75rem,2.5svh,1.5rem)]",
     )}
   >
     <Reveal
@@ -166,7 +178,9 @@ export const SectionHeader = ({
     <h2
       className={cn(
         "font-wide leading-[0.92] font-semibold tracking-[-0.02em] uppercase",
-        compact ? "text-[clamp(2.2rem,min(5vw,9svh),4.6rem)]" : "text-[clamp(2.75rem,6.5vw,6.5rem)]",
+        compact === true && "text-[clamp(2.2rem,min(5vw,9svh),4.6rem)]",
+        compact === false && "text-[clamp(2.75rem,6.5vw,6.5rem)]",
+        compact === "lg" && "text-[clamp(2.75rem,6.5vw,6.5rem)] lg:text-[clamp(2.2rem,min(5vw,9svh),4.6rem)]",
       )}
     >
       <MaskRise>{header.title}</MaskRise>

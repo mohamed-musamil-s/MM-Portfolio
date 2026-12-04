@@ -2,7 +2,10 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import {
+  Bot,
+  ArrowUpRight,
   Eye,
+  EyeOff,
   FileQuestion,
   LoaderCircle,
   PanelLeftClose,
@@ -12,8 +15,10 @@ import {
   RotateCcw,
   Search,
   Share2,
+  WifiOff,
   Wrench,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type FocusEvent } from "react";
 import { toast } from "sonner";
@@ -23,6 +28,7 @@ import { SHARED_CONSUMERS, isPreviewableScreen, type PreviewableScreen } from "@
 import { formatDateUtc } from "@/lib/shared/format";
 import type { StudioShellContent } from "@/lib/shared/content/studio-shell-schema";
 import { cn } from "@/lib/shared/cn";
+import { ROUTES } from "@/lib/shared/routes";
 import { ContentField, countFields } from "./ContentField";
 import { SECTION_ICONS } from "./section-icons";
 import {
@@ -54,12 +60,16 @@ type ContentEditorProps = {
   shell: StudioShellContent;
   screens: EditableScreen[];
   maintenance: boolean;
+  /** Home sections switched off in Launchpad: listed, but shown as hidden with no fields. */
+  hiddenSections?: readonly string[];
 };
 
 const SCREEN_ICONS: Record<string, typeof Wrench> = {
   shared: Share2,
+  assistant: Bot,
   maintenance: Wrench,
   "not-found": FileQuestion,
+  offline: WifiOff,
 };
 
 /** Icons for the sections of a split screen (the home page). */
@@ -99,8 +109,10 @@ const friendly = (issue: Issue, copy: StudioShellContent["editor"]): string => {
  * (Ctrl/⌘ + S saves). Validation errors from the server are shown on the
  * fields; a version conflict offers a reload.
  */
-export const ContentEditor = ({ shell, screens: initial, maintenance }: ContentEditorProps) => {
+export const ContentEditor = ({ shell, screens: initial, maintenance, hiddenSections = [] }: ContentEditorProps) => {
   const copy = shell.editor;
+  /** Whether a section of a split screen is switched off on the portfolio (its fields aren't edited here). */
+  const isHidden = (slug: string, key: string | null) => isSplit(slug) && key !== null && hiddenSections.includes(key);
   const router = useRouter();
   const [screens, setScreens] = useState(initial);
   const [drafts, setDrafts] = useState<Record<string, JsonObject>>(() =>
@@ -209,8 +221,12 @@ export const ContentEditor = ({ shell, screens: initial, maintenance }: ContentE
   // A split screen (the home page) edits one section at a time; a search still finds matches in every section.
   const split = isSplit(selected);
   const focusSection = split ? (section ?? allSections[0]?.[0] ?? null) : null;
+  const focusHidden = isHidden(selected, focusSection) && !query;
   const sections = allSections.filter(
-    ([key, value]) => matchesQuery(key, value, query) && (query || focusSection === null || key === focusSection),
+    ([key, value]) =>
+      !isHidden(selected, key) &&
+      matchesQuery(key, value, query) &&
+      (query || focusSection === null || key === focusSection),
   );
   /** Sections with unsaved edits, as "slug:section", for the dots in the screens list. */
   const dirtySections = new Set(
@@ -266,6 +282,7 @@ export const ContentEditor = ({ shell, screens: initial, maintenance }: ContentE
             screens={screens}
             selected={selected}
             selectedSection={focusSection}
+            isHidden={isHidden}
             drafts={drafts}
             dirty={dirty}
             dirtySections={dirtySections}
@@ -347,7 +364,9 @@ export const ContentEditor = ({ shell, screens: initial, maintenance }: ContentE
                 </nav>
               ) : null}
 
-              {sections.length === 0 ? (
+              {focusHidden ? (
+                <HiddenSection copy={copy.hiddenSection} />
+              ) : sections.length === 0 ? (
                 <p className="rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground">
                   {copy.noFields}
                 </p>
@@ -502,6 +521,7 @@ const ScreensList = ({
   screens,
   selected,
   selectedSection,
+  isHidden,
   drafts,
   dirty,
   dirtySections,
@@ -513,6 +533,7 @@ const ScreensList = ({
   screens: EditableScreen[];
   selected: string;
   selectedSection: string | null;
+  isHidden: (slug: string, key: string | null) => boolean;
   drafts: Record<string, JsonObject>;
   dirty: Set<string>;
   dirtySections: Set<string>;
@@ -564,12 +585,13 @@ const ScreensList = ({
             const name = meta?.name ?? humanize(part ?? item.slug);
             const active = item.slug === selected && (part === null || part === selectedSection);
             const changed = part ? dirtySections.has(`${item.slug}:${part}`) : dirty.has(item.slug);
+            const hidden = isHidden(item.slug, part);
             const button = (
               <button
                 type="button"
                 onClick={() => onSelect(item.slug, part)}
                 aria-current={active ? "true" : undefined}
-                aria-label={open ? undefined : name}
+                aria-label={open ? undefined : hidden ? `${name} (${copy.hiddenSection.tag})` : name}
                 className={cn(
                   "relative flex items-center gap-2.5 rounded-xl py-1.5 pr-3 pl-1.5 text-left whitespace-nowrap transition-colors duration-200 lg:w-full lg:whitespace-normal",
                   open ? "lg:items-start lg:gap-3 lg:p-2.5" : "lg:justify-center lg:p-1.5",
@@ -587,9 +609,20 @@ const ScreensList = ({
                   <Icon aria-hidden className="size-4" />
                 </span>
                 <span className={cn("flex min-w-0 flex-col lg:flex-1", !open && "lg:hidden")}>
-                  <span className="flex items-center gap-2 text-sm font-medium text-foreground">
+                  <span
+                    className={cn(
+                      "flex items-center gap-2 text-sm font-medium",
+                      hidden ? "text-muted-foreground" : "text-foreground",
+                    )}
+                  >
                     <span className="truncate">{name}</span>
                     {changed ? <span className="size-1.5 shrink-0 rounded-full bg-warning" /> : null}
+                    {hidden ? (
+                      <span className="flex shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[0.625rem] font-semibold text-muted-foreground">
+                        <EyeOff aria-hidden className="size-3" />
+                        {copy.hiddenSection.tag}
+                      </span>
+                    ) : null}
                   </span>
                   <span className="hidden text-xs leading-snug text-muted-foreground lg:line-clamp-2">
                     {meta?.description}
@@ -607,7 +640,9 @@ const ScreensList = ({
                 ) : (
                   <Tooltip>
                     <TooltipTrigger asChild>{button}</TooltipTrigger>
-                    <TooltipContent side="right">{name}</TooltipContent>
+                    <TooltipContent side="right">
+                      {hidden ? `${name} (${copy.hiddenSection.tag})` : name}
+                    </TooltipContent>
                   </Tooltip>
                 )}
               </li>
@@ -619,6 +654,23 @@ const ScreensList = ({
     </section>
   );
 };
+
+/** In place of the fields of a section switched off in Launchpad: why there is nothing to edit, and the way to turn it on. */
+const HiddenSection = ({ copy }: { copy: StudioShellContent["editor"]["hiddenSection"] }) => (
+  <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center">
+    <span className="grid size-11 place-items-center rounded-xl bg-muted text-muted-foreground">
+      <EyeOff aria-hidden className="size-5" />
+    </span>
+    <h3 className="text-sm font-semibold">{copy.title}</h3>
+    <p className="max-w-sm text-sm text-muted-foreground">{copy.text}</p>
+    <Button asChild size="sm" variant="outline" className="mt-1">
+      <Link href={ROUTES.studio.release}>
+        {copy.action}
+        <ArrowUpRight aria-hidden />
+      </Link>
+    </Button>
+  </div>
+);
 
 const ScreenHeader = ({
   screen,

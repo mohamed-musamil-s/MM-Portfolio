@@ -151,6 +151,8 @@ const CornerCta = ({ cta, hidden }: { cta: Nav["cta"]; hidden: boolean }) => {
           href={cta.href}
           tabIndex={hidden ? -1 : undefined}
           aria-hidden={hidden || undefined}
+          // While the index is open its own button shows the same call to action: this one is the copy.
+          data-cf-copy={hidden || undefined}
           style={{ x, y }}
           className="group flex min-h-12 items-center gap-3 rounded-full bg-ink py-1.5 pr-1.5 pl-5 text-label font-bold whitespace-nowrap text-paper uppercase shadow-[0_18px_50px_-28px_rgb(0_0_0/0.45)] transition-colors duration-200 hover:bg-ink/88 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-signal"
         >

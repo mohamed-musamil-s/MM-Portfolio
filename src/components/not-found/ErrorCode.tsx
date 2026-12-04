@@ -57,7 +57,7 @@ const measure = (code: string[], text: SVGTextElement): Layout | null => {
  *   enter   the label slides in as its orange rule draws; each digit is drawn
  *           as an outline (a pen tracing every contour), then fills in solid;
  *           the orange full stop drops in last and lands with a soft bounce
- *   idle    the digits float in a slow wave; the full stop bobs and breathes
+ *   idle    the digits float in a slow wave; the full stop bobs and swells a little
  *   pointer the digits lean toward the cursor, the full stop a little further
  * The digits are SVG text so their outlines can be drawn; they are measured
  * once the font is in, so they keep the lettering's size and spacing.

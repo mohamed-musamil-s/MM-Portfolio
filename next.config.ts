@@ -20,6 +20,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // The offline service worker (docs/screens/OFFLINE_BUSINESS.md): always revalidated, so updates land on the next visit.
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+        ],
+      },
       // Content Forge shows /preview/* in a same-origin frame; everything else stays unframeable.
       {
         source: "/preview/:path*",

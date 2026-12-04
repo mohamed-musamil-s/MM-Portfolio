@@ -122,7 +122,7 @@ const Name = ({
 }) => (
   <h1
     aria-label={lines.join(" ")}
-    className="font-wide text-[clamp(2.6rem,min(6.4vw,12.5svh),7.6rem)] leading-[0.95] font-semibold tracking-[-0.02em] uppercase"
+    className="font-wide text-[clamp(2.6rem,min(7vw,14svh),8.4rem)] leading-[0.95] font-semibold tracking-[-0.02em] uppercase"
   >
     {lines.map((line, index) => (
       <motion.span key={`${line}-${index}`} aria-hidden style={{ x: drift[index] }} className="block">
@@ -172,7 +172,7 @@ const Portrait = ({
             priority
             unoptimized
             sizes="50vw"
-            className="object-contain object-bottom"
+            className="object-contain object-center"
           />
         </motion.div>
       </motion.div>
@@ -239,13 +239,14 @@ const Face = ({ hero, ready, layers }: { hero: HeroContent; ready: boolean; laye
       className="pointer-events-none absolute inset-x-0 top-0 -bottom-[6svh] bg-[linear-gradient(to_right,var(--border-ink)_1px,transparent_1px)] bg-size-[calc(100%/12)_100%] opacity-[0.045]"
     />
 
-    {/* Portrait, bleeding off the right edge (large screens). */}
-    <div className="pointer-events-none absolute top-[15%] right-0 bottom-0 hidden w-[42%] lg:block">
+    {/* Portrait on the right (large screens), centred between the navbar and the bottom edge so its fade ends on the page. */}
+    <div className="pointer-events-none absolute top-[11%] right-0 bottom-[6%] hidden w-[42%] lg:block">
       <Portrait portrait={hero.portrait} ready={ready} style={layers?.portrait} />
     </div>
 
-    <Frame className="flex flex-col px-page pt-28 pb-6 sm:pt-32 lg:h-full lg:pb-6">
-      <div className="flex flex-1 flex-col justify-center gap-[clamp(1.25rem,3.2svh,2.25rem)] lg:max-w-[56%]">
+    {/* From lg the content starts just under the corner navbar (no empty band above it). */}
+    <Frame className="flex flex-col px-page pt-28 pb-6 sm:pt-32 lg:h-full lg:pt-[clamp(5rem,11svh,6.5rem)] lg:pb-6">
+      <div className="flex flex-1 flex-col justify-center gap-[clamp(1.25rem,3.6svh,2.5rem)] lg:max-w-[58%] lg:justify-start">
         <motion.div style={layers?.status} className="w-fit">
           <motion.span
             {...rise(ready, 0.05, 10)}
@@ -292,11 +293,13 @@ export const Hero = ({ hero }: { hero: HeroContent }) => {
         ref={section}
         data-cf-section="hero"
         aria-label={hero.lines.join(" ")}
+        data-cf-pin={parallax || undefined}
         className="relative"
         style={parallax ? { height: `${100 + PARALLAX_TRAVEL_SVH}svh` } : undefined}
       >
         {parallax ? (
-          <div className="sticky top-0 h-svh overflow-clip">
+          // Content Forge: the hero shows whole at the very top of its pin.
+          <div data-cf-at={0} className="sticky top-0 h-svh overflow-clip">
             <Face hero={hero} ready={ready} layers={layers} />
           </div>
         ) : (
@@ -306,9 +309,10 @@ export const Hero = ({ hero }: { hero: HeroContent }) => {
 
       {/* Velocity marquee band, on paper. With parallax it starts one screen up and rises over the pinned hero. */}
       <div
+        data-cf-section="hero"
         className={cn(
           "relative overflow-hidden border-y border-ink/10 bg-paper py-6 text-ink sm:py-8",
-          // Rising over the pinned hero: a soft shadow on its top edge sells the depth.
+          // Rising over the pinned hero: a soft shadow on its top edge shows it is in front.
           parallax && "shadow-[0_-30px_60px_-30px_rgb(0_0_0/0.25)]",
         )}
         style={parallax ? { marginTop: `-${PARALLAX_TRAVEL_SVH}svh` } : undefined}

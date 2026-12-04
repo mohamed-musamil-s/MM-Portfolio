@@ -2,8 +2,8 @@
 
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
-import { MotionConfig, MotionGlobalConfig, useReducedMotion } from "motion/react";
-import { useEffect, useMemo, type ReactNode } from "react";
+import { MotionConfig, MotionGlobalConfig } from "motion/react";
+import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { MotionContext, type MotionContextValue } from "@/lib/motion/motion-context";
 import { gsap, ScrollTrigger } from "@/lib/motion/gsap";
 import { MOTION_THEMES, PORTFOLIO_MOTION, type MotionTheme } from "@/lib/motion/tokens";
@@ -48,6 +48,27 @@ const useSmoothScroll = (enabled: boolean) => {
   }, [enabled]);
 };
 
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+const watchReducedMotion = (onChange: () => void) => {
+  const query = window.matchMedia(REDUCED_MOTION_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+};
+
+/**
+ * The OS reduced-motion setting, safe for hydration: the server can't know it, so the server
+ * render and the hydration render both say "no"; React then re-renders with the real value.
+ * (motion's own useReducedMotion reads it on the first client render, which made every
+ * component that renders differently under reduced motion mismatch the server HTML.)
+ */
+const usePrefersReducedMotion = () =>
+  useSyncExternalStore(
+    watchReducedMotion,
+    () => window.matchMedia(REDUCED_MOTION_QUERY).matches,
+    () => false,
+  );
+
 /**
  * Root of every animated subtree. Supplies the theme's motion tokens, makes
  * `motion` honour the OS reduced-motion setting, and runs smooth scroll.
@@ -76,7 +97,7 @@ const useMotionOff = (off: boolean) => {
 
 export const MotionProvider = ({ theme, smoothScroll = theme === "portfolio", children }: MotionProviderProps) => {
   const motionOff = theme === "portfolio" && !PORTFOLIO_MOTION;
-  const reducedMotion = (useReducedMotion() ?? false) || motionOff;
+  const reducedMotion = usePrefersReducedMotion() || motionOff;
   const tokens = MOTION_THEMES[theme];
 
   useMotionOff(motionOff);

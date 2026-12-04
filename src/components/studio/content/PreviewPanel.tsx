@@ -46,6 +46,7 @@ const PAGE_ROUTES: Record<PreviewableScreen, string> = {
   splash: ROUTES.home,
   maintenance: ROUTES.maintenance,
   "not-found": ROUTES.notFound,
+  offline: ROUTES.offline,
 };
 
 const send = (frame: HTMLIFrameElement | null, message: ToPreviewMessage) =>
@@ -119,7 +120,11 @@ export const PreviewPanel = ({
   const target = chosen && targets.includes(chosen) ? chosen : (targets[0] ?? "maintenance");
   const [boxRef, box] = useSize();
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const [ready, setReady] = useState(false);
+  // A new view or page loads a new frame: it is ready only once that frame says so, and then gets
+  // the drafts, the focused field and the section again (a flag set once would skip all three).
+  const frameKey = `${target}-${device}`;
+  const [readyKey, setReadyKey] = useState<string | null>(null);
+  const ready = readyKey === frameKey;
   const [status, setStatus] = useState({ valid: true, matches: 0 });
 
   const phone = useIsPhone();
@@ -136,7 +141,7 @@ export const PreviewPanel = ({
         return;
       }
       if (message.data.type === "ready") {
-        setReady(true);
+        setReadyKey(iframeRef.current?.dataset.frameKey ?? null);
         return;
       }
       setStatus({ valid: message.data.valid, matches: message.data.matches });
@@ -144,6 +149,11 @@ export const PreviewPanel = ({
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, []);
+
+  // A frame that loaded before this panel listened has already said "ready": ask again.
+  useEffect(() => {
+    send(iframeRef.current, { source: "content-forge", type: "hello" });
+  }, [frameKey, box.width]);
 
   const content = drafts[target];
   const shared = drafts.shared;
@@ -204,7 +214,6 @@ export const PreviewPanel = ({
                 onClick={() => {
                   if (key !== device) {
                     setDevice(key);
-                    setReady(false);
                   }
                 }}
                 className={cn(
@@ -240,7 +249,6 @@ export const PreviewPanel = ({
                 aria-pressed={slug === target}
                 onClick={() => {
                   setChosen(slug);
-                  setReady(false);
                 }}
                 className={cn(
                   "rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors",
@@ -277,7 +285,8 @@ export const PreviewPanel = ({
           {box.width > 0 ? (
             <iframe
               ref={iframeRef}
-              key={`${target}-${device}`}
+              key={frameKey}
+              data-frame-key={frameKey}
               src={`${ROUTES.preview}/${target}`}
               title={`${panel.title}: ${copy.screens[target]?.name ?? target}`}
               tabIndex={-1}

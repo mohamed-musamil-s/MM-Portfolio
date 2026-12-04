@@ -86,6 +86,7 @@ const RingCard = ({
   radius,
   spread,
   turn,
+  frontAt,
 }: {
   group: Group;
   index: number;
@@ -93,6 +94,8 @@ const RingCard = ({
   radius: number;
   spread: MotionValue<number>;
   turn: MotionValue<number>;
+  /** The pin's progress at which this card faces front (where Content Forge's preview scrolls to show it). */
+  frontAt: number;
 }) => {
   const transform = useTransform(spread, (s) => `rotateY(${index * step}deg) translateZ(${radius * s}px)`);
   const opacity = useTransform(turn, (degrees) => {
@@ -101,6 +104,7 @@ const RingCard = ({
   });
   return (
     <motion.article
+      data-cf-at={frontAt}
       style={{ transform, opacity, width: CARD_W, height: CARD_H }}
       className={cn(
         "absolute inset-0 overflow-hidden shadow-[0_40px_80px_-40px_rgb(0_0_0/0.45)] [backface-visibility:hidden]",
@@ -179,6 +183,9 @@ const Stage = ({ skills }: { skills: Skills }) => {
     tiltY.set(0);
   };
 
+  /** The share of the pin at which the given group faces front. */
+  const frontAt = (index: number) => turnStart + ((1 - turnStart) * index) / Math.max(1, total - 1);
+
   /** Scroll so the given group faces front. */
   const showGroup = (index: number) => {
     const box = section.current;
@@ -186,8 +193,7 @@ const Stage = ({ skills }: { skills: Skills }) => {
       return;
     }
     const travel = box.offsetHeight - window.innerHeight;
-    const share = turnStart + ((1 - turnStart) * index) / Math.max(1, total - 1);
-    window.scrollTo({ top: box.offsetTop + travel * share, behavior: "smooth" });
+    window.scrollTo({ top: box.offsetTop + travel * frontAt(index), behavior: "smooth" });
   };
 
   const current = groups[front] ?? groups[0];
@@ -197,6 +203,7 @@ const Stage = ({ skills }: { skills: Skills }) => {
       ref={section}
       id="skills"
       data-cf-section="skills"
+      data-cf-pin
       className="relative scroll-mt-20 bg-paper"
       style={{ height: `${100 + INTRO_SVH + (total - 1) * SVH_PER_GROUP}svh` }}
     >
@@ -239,6 +246,7 @@ const Stage = ({ skills }: { skills: Skills }) => {
                   radius={radius}
                   spread={spread}
                   turn={turn}
+                  frontAt={frontAt(index)}
                 />
               ))}
             </motion.div>

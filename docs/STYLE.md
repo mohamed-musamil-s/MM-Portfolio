@@ -416,6 +416,16 @@ Spec: [screens/NOT_FOUND_BUSINESS.md](screens/NOT_FOUND_BUSINESS.md). Same frame
 - **Footer:** a full-width hairline that fills in signal orange over the countdown, led by a dot.
 - The response keeps HTTP status 404. The redirect is client-side and can be paused; it never runs while the tab is hidden.
 
+### 6.5b Offline screen and notice
+
+Spec: [screens/OFFLINE_BUSINESS.md](screens/OFFLINE_BUSINESS.md). Same frame and family as maintenance and 404; all copy comes from the database (`site_screens`, `_id: "offline"`).
+
+- **Header:** the animated monogram; `● NO CONNECTION` on the right (the dot pulses while offline, turns solid ink once back online).
+- **Drawing:** an ink cable with a plug, a wall socket and one **orange spark** in the gap, in a ruled plate with crop marks and a registration mark beside the mono `ERR_INTERNET_DISCONNECTED` caption. The plug reaches for the socket on every check and plugs in when the connection returns (the spark goes out; the socket's small light turns orange instead).
+- **Text:** kicker, `YOU'RE OFFLINE.` (orange full stop), body, the `TRY AGAIN` status pill and its hint, then three numbered quick checks on a hairline row.
+- **Footer:** LAST CHECKED, NEXT CHECK (orange progress line) and the note.
+- **Notice (public pages):** bottom-left, a paper tile on an offset ink plate, `● YOU'RE OFFLINE` in mono with one line under it; `BACK ONLINE` for 2.5 seconds when the connection returns.
+
 ### 6.6 Image treatment
 
 **Photos:** `next/image` with `className="bg-newsprint object-cover grayscale contrast-125"`.

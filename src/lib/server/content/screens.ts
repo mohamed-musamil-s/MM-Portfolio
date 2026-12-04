@@ -25,7 +25,7 @@ export type ScreenRecord<S extends ScreenSlug> = {
   updatedBy: string;
 };
 
-/** Reads and validates a screen document. Throws ScreenContentError when missing or invalid. */
+/** Reads and validates a screen document (any slug in SCREEN_SCHEMAS). Throws ScreenContentError when missing or invalid. */
 const readScreen = async <S extends ScreenSlug>(slug: S): Promise<ScreenRecord<S>> => {
   const db = await getDb();
   const doc = await siteScreensCollection(db).findOne({ _id: slug });

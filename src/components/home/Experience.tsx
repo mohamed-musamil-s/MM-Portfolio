@@ -16,7 +16,9 @@ import { Bold, Section, SectionHeader, TechChip, isExternal } from "./section-ki
  * and length, company, the title massive, highlights in two columns and the
  * stack. The others fold to slim strips with the company running up the side.
  * Hover (with a short intent delay), click or focus opens a strip. The panels
- * wipe up one after another on the way in. Phones: a vertical accordion.
+ * wipe up one after another on the way in. From lg the section is one screen
+ * tall: a compact header, and the row fills the rest, its type sized to the
+ * screen height. Phones: a vertical accordion.
  */
 
 type Experience = HomeContent["experience"];
@@ -49,7 +51,7 @@ const CompanyName = ({ role, className }: { role: Role; className?: string }) =>
 
 /** The open role's full story. */
 const RoleDetail = ({ role, index, total }: { role: Role; index: number; total: number }) => (
-  <div className="flex h-full flex-col gap-6">
+  <div className="flex h-full flex-col gap-6 lg:gap-[clamp(0.75rem,2.4svh,1.5rem)]">
     <div className="flex flex-wrap items-center justify-between gap-4 font-technical text-micro text-paper/60 uppercase">
       <span className="flex items-center gap-2">
         {role.current ? <StatusDot /> : null}
@@ -69,12 +71,15 @@ const RoleDetail = ({ role, index, total }: { role: Role; index: number; total: 
       ) : null}
       <CompanyName role={role} className="font-wide text-xl font-semibold uppercase" />
     </div>
-    <h3 className="font-wide text-[clamp(2rem,4.4vw,4.4rem)] leading-[0.92] font-semibold tracking-[-0.02em] uppercase">
+    <h3 className="font-wide text-[clamp(2rem,4.4vw,4.4rem)] leading-[0.92] font-semibold tracking-[-0.02em] uppercase lg:text-[clamp(1.8rem,min(4.4vw,8svh),4.4rem)]">
       {role.title}
     </h3>
-    <ul className="grid gap-x-10 gap-y-3 xl:grid-cols-2">
+    <ul className="grid gap-x-10 gap-y-3 lg:gap-y-[clamp(0.4rem,1.4svh,0.75rem)] xl:grid-cols-2">
       {role.highlights.map((highlight, item) => (
-        <li key={item} className="flex max-w-[62ch] gap-3 font-glyph text-[0.98rem] leading-[1.65] text-paper/70">
+        <li
+          key={item}
+          className="flex max-w-[62ch] gap-3 font-glyph text-[0.98rem] leading-[1.65] text-paper/70 lg:text-[clamp(0.85rem,1.9svh,0.98rem)] lg:leading-[1.55]"
+        >
           <span aria-hidden className="mt-[0.75em] h-px w-4 shrink-0 bg-paper/35" />
           <span>
             <Bold text={highlight} strongClassName="text-paper" />
@@ -128,7 +133,7 @@ const Panels = ({ roles }: { roles: Role[] }) => {
   useEffect(() => clearIntent, []);
 
   return (
-    <div ref={row} className="flex h-[min(78svh,700px)] min-h-[560px] gap-3" onPointerLeave={clearIntent}>
+    <div ref={row} className="flex min-h-0 flex-1 gap-3" onPointerLeave={clearIntent}>
       {roles.map((role, index) => {
         const active = index === open;
         return (
@@ -154,6 +159,8 @@ const Panels = ({ roles }: { roles: Role[] }) => {
               onClick={() => setOpen(index)}
               onFocus={() => setOpen(index)}
               tabIndex={active ? -1 : 0}
+              // Content Forge's preview clicks it to show the fields of the role being edited.
+              data-cf-open={!active || undefined}
               className={cn(
                 "absolute inset-0 flex flex-col items-center justify-between py-7 transition-opacity duration-300 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-signal",
                 active ? "pointer-events-none opacity-0" : "opacity-100",
@@ -161,10 +168,11 @@ const Panels = ({ roles }: { roles: Role[] }) => {
             >
               <span className="font-technical text-micro opacity-60">{pad(index + 1)}</span>
               <span className="flex rotate-180 items-center gap-4 [writing-mode:vertical-rl]">
-                <span className="font-wide text-[1.35rem] font-semibold whitespace-nowrap uppercase">
+                <span className="font-wide text-[clamp(1rem,2.6svh,1.35rem)] font-semibold whitespace-nowrap uppercase">
                   {role.company}
                 </span>
-                <span className="font-technical text-micro whitespace-nowrap text-graphite uppercase">
+                {/* On short screens the strip only has room for the company. */}
+                <span className="font-technical text-micro whitespace-nowrap text-graphite uppercase [@media(max-height:760px)]:hidden">
                   {role.title}
                 </span>
               </span>
@@ -179,7 +187,7 @@ const Panels = ({ roles }: { roles: Role[] }) => {
               id={`role-${index}`}
               inert={!active}
               style={{ width: detailWidth || undefined }}
-              className="absolute inset-y-0 left-0 p-10"
+              className="absolute inset-y-0 left-0 p-[clamp(1.5rem,4.5svh,2.5rem)]"
             >
               <AnimatePresence>
                 {active ? (
@@ -242,6 +250,7 @@ const Stack = ({ roles }: { roles: Role[] }) => {
               aria-expanded={active}
               aria-controls={`role-m-${index}`}
               onClick={() => setOpen(active ? -1 : index)}
+              data-cf-open={!active || undefined}
               className="flex w-full items-center gap-4 p-5 text-left focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-signal"
             >
               <span className="font-technical text-micro opacity-60">{pad(index + 1)}</span>
@@ -281,8 +290,8 @@ const Stack = ({ roles }: { roles: Role[] }) => {
 export const Experience = ({ experience }: { experience: Experience }) => {
   const wide = useMediaQuery("(min-width: 1024px)");
   return (
-    <Section id="experience">
-      <SectionHeader header={experience.header} />
+    <Section id="experience" screen={wide}>
+      <SectionHeader header={experience.header} compact="lg" />
       {wide ? <Panels roles={experience.roles} /> : <Stack roles={experience.roles} />}
     </Section>
   );

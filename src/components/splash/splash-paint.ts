@@ -22,6 +22,7 @@ import {
 } from "./splash-kit";
 import { DESIGN_BLOCKS } from "./splash-scenes";
 import {
+  END_CARD_AT,
   FLOOD_SECONDS,
   T,
   bezier,
@@ -586,6 +587,23 @@ const paintDot = (nodes: Nodes, stage: Stage, t: number, exiting: boolean) => {
   }
 };
 
+/** Seconds the Skip pill takes to fade out as the name splash begins. */
+const SKIP_FADE_SECONDS = 0.4;
+
+/**
+ * Skip only shows during the showreel: once the name splash begins there is nothing left to skip,
+ * so it fades out and is then hidden (no clicks, no focus). Esc still works on the name splash.
+ */
+const paintSkip = (nodes: Nodes, t: number) => {
+  const skip = styleOf(nodes, "skip");
+  if (!skip) {
+    return;
+  }
+  const fade = clamp01((t - END_CARD_AT) / SKIP_FADE_SECONDS);
+  skip.opacity = (1 - fade).toFixed(3);
+  skip.visibility = fade >= 1 ? "hidden" : "visible";
+};
+
 /** The exit: the splash fades while the end-card mark flies to the navbar logo of the page beneath. */
 const paintExit = (nodes: Nodes, t: number, exit: ExitState | null) => {
   const stage = styleOf(nodes, "stage");
@@ -598,18 +616,10 @@ const paintExit = (nodes: Nodes, t: number, exit: ExitState | null) => {
     stage.filter = "none";
     stage.transform = "none";
     mark.visibility = "hidden";
-    const skip = styleOf(nodes, "skip");
-    if (skip) {
-      skip.opacity = "1";
-    }
     return;
   }
   const fade = exitFadeAt(t, exit.start);
   stage.opacity = (1 - fade).toFixed(3);
-  const skip = styleOf(nodes, "skip");
-  if (skip) {
-    skip.opacity = (1 - fade).toFixed(3);
-  }
   stage.filter = fade > 0.01 ? `blur(${(fade * 8).toFixed(1)}px)` : "none";
   stage.transform = `scale(${(1 - 0.03 * fade).toFixed(4)})`;
   const box = mixBox(exit.from, exit.target, exitFlightAt(t, exit.start));
@@ -650,6 +660,7 @@ export const paint = (
   if (canvas instanceof HTMLCanvasElement) {
     drawCanvas(canvas, stage, t);
   }
+  paintSkip(nodes, t);
   paintExit(nodes, t, exit);
 };
 

@@ -57,7 +57,9 @@ type AnimatedMonogramProps = {
 export const AnimatedMonogram = ({ label, className }: AnimatedMonogramProps) => {
   const { reducedMotion } = useMotionTheme();
   const clipId = useId();
-  const [assembled, setAssembled] = useState(reducedMotion);
+  const [introDone, setIntroDone] = useState(false);
+  // Reduced motion is only known after hydration (MotionProvider), so it switches to the whole mark then.
+  const assembled = introDone || reducedMotion;
   const [hovered, setHovered] = useState(false);
   const split = hovered && !reducedMotion ? HOVER_SPLIT : 0;
   const lastSliceDelay = (SLICES - 1) * SLICE_STAGGER + LETTER_LAG;
@@ -104,7 +106,7 @@ export const AnimatedMonogram = ({ label, className }: AnimatedMonogramProps) =>
                     initial={{ x: from * SLICE_TRAVEL, opacity: 0 }}
                     animate={{ x: 0, opacity: 1 }}
                     transition={{ duration: SLICE_SECONDS, ease: EASE, delay }}
-                    onAnimationComplete={delay === lastSliceDelay ? () => setAssembled(true) : undefined}
+                    onAnimationComplete={delay === lastSliceDelay ? () => setIntroDone(true) : undefined}
                   />
                 </g>
               );

@@ -18,7 +18,9 @@ import { Section, SectionHeader } from "./section-kit";
  * Motion: the first time the section comes into view, the certificates drop
  * onto the pile one after another (back one first), settling from a little
  * higher and more tilted on a soft spring; then each seal stamps down.
- * Reduced motion: they are simply there.
+ * Reduced motion: they are simply there. From lg the section is one screen
+ * tall: a compact header, and the certificates' spacing, title and seal scale
+ * with the screen height so the pile fits under it.
  */
 
 type Education = HomeContent["education"];
@@ -43,11 +45,13 @@ const Seal = ({ badge, delay }: { badge: string; delay: number }) => (
     viewport={VIEW}
     transition={{ ...SETTLE, stiffness: 260, damping: 18, delay }}
     aria-hidden
-    className="relative grid size-22 shrink-0 place-items-center rounded-full bg-signal text-paper shadow-[inset_0_-6px_12px_rgb(0_0_0/0.18),0_10px_20px_-10px_rgb(0_0_0/0.45)] sm:size-26"
+    className="relative grid size-22 shrink-0 place-items-center rounded-full bg-signal text-paper shadow-[inset_0_-6px_12px_rgb(0_0_0/0.18),0_10px_20px_-10px_rgb(0_0_0/0.45)] sm:size-26 lg:size-[clamp(3.75rem,11svh,6.5rem)]"
   >
     <span className="absolute inset-1.5 rounded-full border border-dashed border-paper/60" />
     <span className="absolute inset-3.5 rounded-full border border-paper/30" />
-    <span className="relative font-wide text-xl font-bold tracking-tight uppercase sm:text-2xl">{badge}</span>
+    <span className="relative font-wide text-xl font-bold tracking-tight uppercase sm:text-2xl lg:text-[clamp(1rem,2.8svh,1.5rem)]">
+      {badge}
+    </span>
   </motion.span>
 );
 
@@ -78,7 +82,7 @@ const Certificate = ({
   >
     {/* Double frame: a strong outer rule, a faint inner one. */}
     <div className="h-full border border-ink/75 p-1">
-      <div className="flex h-full flex-col gap-8 border border-ink/20 px-5 py-6 sm:gap-10 sm:px-10 sm:py-9">
+      <div className="flex h-full flex-col gap-8 border border-ink/20 px-5 py-6 sm:gap-10 sm:px-10 sm:py-9 lg:gap-[clamp(0.75rem,3svh,2.5rem)] lg:py-[clamp(0.75rem,3svh,2.25rem)]">
         <div className="flex items-center justify-between gap-4 font-technical text-micro text-graphite uppercase">
           <span>
             Nº <span className="text-ink tabular-nums">{serial}</span>
@@ -94,7 +98,9 @@ const Certificate = ({
         >
           <span className="font-technical text-micro text-graphite uppercase">{kicker}</span>
           <span aria-hidden className="h-0.5 w-14 bg-signal" />
-          <h3 className="font-wide text-h2 leading-[1.04] text-balance uppercase">{item.title}</h3>
+          <h3 className="font-wide text-h2 leading-[1.04] text-balance uppercase lg:text-[clamp(1.5rem,min(2.8vw,5svh),2.75rem)]">
+            {item.title}
+          </h3>
           <p className="text-lg text-graphite">{item.org}</p>
         </div>
 
@@ -120,8 +126,8 @@ export const Education = ({ education }: { education: Education }) => {
   const items = [...education.items].sort((a, b) => firstYear(a.year) - firstYear(b.year));
 
   return (
-    <Section id="education">
-      <SectionHeader header={education.header} />
+    <Section id="education" screen>
+      <SectionHeader header={education.header} compact="lg" />
       <ol className="flex flex-col gap-10 md:grid md:grid-cols-2 md:items-start md:gap-6 xl:grid-cols-1 xl:gap-0 xl:pb-2">
         {items.map((item, index) => (
           <li
@@ -130,7 +136,7 @@ export const Education = ({ education }: { education: Education }) => {
             // The sideways steps share 43% of the width, however many certificates there are.
             style={{ "--step": index, "--shift": index / Math.max(1, items.length - 1) } as CSSProperties}
             className={cn(
-              "relative xl:col-start-1 xl:row-start-1 xl:mt-[calc(var(--step)*7rem)] xl:ml-[calc(var(--shift)*43%)] xl:w-[57%] xl:hover:z-20",
+              "relative xl:col-start-1 xl:row-start-1 xl:mt-[calc(var(--step)*clamp(2rem,6.5svh,7rem))] xl:ml-[calc(var(--shift)*43%)] xl:w-[57%] xl:hover:z-20",
               index % 2 === 0 ? "-rotate-1 xl:-rotate-2" : "rotate-1 xl:rotate-[1.5deg]",
             )}
           >

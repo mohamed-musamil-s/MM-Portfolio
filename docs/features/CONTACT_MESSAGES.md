@@ -23,18 +23,21 @@ Visitors write in through the form in the home page's Contact section. Each mess
 
 ```
 {
-  visitor: { name, email },          // email trimmed and lowercased
+  channel: "form" | "assistant",     // missing on older documents = "form"
+  visitor: { name, email },          // email trimmed and lowercased; both empty for a chat bot chat
   topic,
   status: "open" | "archived",
   unread: boolean,                   // true until the studio opens it
-  messages: [{ from: "visitor" | "owner", body, at }],
+  messages: [{ from: "visitor" | "owner" | "bot", body, at }],
   createdAt, lastMessageAt,
-  meta: { ipHash, userAgent, page, referrer }
+  meta: { ipHash, userAgent, page, referrer, tokenHash? }   // tokenHash: chat bot only
 }
 ```
 
 - The `messages` array is ready for replies: the chat module will append `{ from: "owner" }` entries and bump `lastMessageAt`.
 - Indexes (`db/indexes.ts`): `conversation_recent` on `lastMessageAt` (descending) and `conversation_by_client` on `meta.ipHash` + `createdAt`.
+
+- **Chat bot conversations** (`channel: "assistant"`) come from the portfolio's chat bot, not the form: see [ASSISTANT_BUSINESS.md](../components/ASSISTANT_BUSINESS.md). They have their own limits and don't count against the form's rate limit.
 
 ## Abuse limits
 

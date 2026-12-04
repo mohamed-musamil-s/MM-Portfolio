@@ -1,4 +1,5 @@
 import type { Collection, Db, ObjectId } from "mongodb";
+import type { ConversationChannel, MessageSender } from "@/lib/shared/contact/contact-schema";
 
 export const COLLECTIONS = {
   sessions: "sessions",
@@ -78,12 +79,15 @@ export const sectionVisibilityCollection = (db: Db): Collection<SectionVisibilit
  */
 export type ContactConversationDocument = {
   _id?: ObjectId;
+  /** Missing on contact-form conversations stored before the chat bot existed: read as "form". */
+  channel?: ConversationChannel;
+  /** Empty name and email for a chat bot conversation. */
   visitor: { name: string; email: string };
   topic: string;
   status: "open" | "archived";
   /** True until the owner opens it in the studio. */
   unread: boolean;
-  messages: { from: "visitor" | "owner"; body: string; at: Date }[];
+  messages: { from: MessageSender; body: string; at: Date }[];
   createdAt: Date;
   lastMessageAt: Date;
   /** Kept for abuse limits and context; never shown on the public site. */
@@ -93,6 +97,8 @@ export type ContactConversationDocument = {
     userAgent: string;
     page: string;
     referrer: string;
+    /** Chat bot only: SHA-256 of the token the visitor's browser holds to continue the chat. */
+    tokenHash?: string;
   };
 };
 

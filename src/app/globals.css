@@ -87,6 +87,56 @@
 
   /* Motion */
   --ease-print: cubic-bezier(0.2, 0, 0, 1);
+
+  /*
+   * CSS-only entrances for pages that must look finished straight from the server HTML,
+   * before or without JavaScript (the offline page, docs/screens/OFFLINE_BUSINESS.md §5).
+   * `backwards` holds the start state through the delay and leaves no style behind after.
+   * Use with `motion-safe:`; html[data-motion="off"] below ends them at once.
+   */
+  --animate-ink-in: ink-in 0.9s var(--ease-print) backwards;
+  --animate-rise-in: rise-in 0.7s var(--ease-print) backwards;
+  --animate-fade-in: fade-in 0.3s ease-out backwards;
+  --animate-wipe-in: wipe-in 1.2s var(--ease-print) backwards;
+  --animate-drop-in: drop-in 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  --animate-slide-in: slide-in 0.6s var(--ease-print) backwards;
+  @keyframes ink-in {
+    from {
+      transform: translateY(110%);
+      clip-path: inset(0% 100% 0% 0%);
+    }
+  }
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes wipe-in {
+    from {
+      clip-path: inset(0% 100% 0% 0%);
+    }
+    to {
+      clip-path: inset(0% 0% 0% 0%);
+    }
+  }
+  @keyframes drop-in {
+    from {
+      opacity: 0;
+      transform: translateY(-24px);
+    }
+  }
+  @keyframes slide-in {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+  }
 }
 
 /* ----------------------------------------------------------------------------

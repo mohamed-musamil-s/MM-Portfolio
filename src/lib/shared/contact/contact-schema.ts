@@ -23,10 +23,18 @@ export type ContactSubmission = z.infer<typeof contactSubmissionSchema>;
 /** A conversation as the studio's chat module sees it (no network metadata). */
 export type ConversationStatus = "open" | "archived";
 
-export type ConversationMessage = { from: "visitor" | "owner"; body: string; at: string };
+/** Who wrote a message: the visitor, the owner (studio replies) or the portfolio chat bot. */
+export type MessageSender = "visitor" | "owner" | "bot";
+
+export type ConversationMessage = { from: MessageSender; body: string; at: string };
+
+/** Where a conversation started: the contact form or the chat bot (docs/components/ASSISTANT_BUSINESS.md). */
+export type ConversationChannel = "form" | "assistant";
 
 export type ConversationSummary = {
   id: string;
+  channel: ConversationChannel;
+  /** Empty for a chat bot conversation (the visitor left no details). */
   name: string;
   email: string;
   topic: string;

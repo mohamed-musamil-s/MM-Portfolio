@@ -33,8 +33,9 @@ export const checkContactRate = async (ipHash: string): Promise<RateCheck> => {
   const collection = contactConversationsCollection(await getDb());
   const since = new Date(Date.now() - CONTACT_RATE.windowMs);
   const [fromClient, overall] = await Promise.all([
-    collection.countDocuments({ "meta.ipHash": ipHash, createdAt: { $gte: since } }),
-    collection.countDocuments({ createdAt: { $gte: since } }),
+    // Chat bot conversations have their own limits (lib/server/assistant/chats.ts).
+    collection.countDocuments({ "meta.ipHash": ipHash, createdAt: { $gte: since }, channel: { $ne: "assistant" } }),
+    collection.countDocuments({ createdAt: { $gte: since }, channel: { $ne: "assistant" } }),
   ]);
   if (fromClient >= CONTACT_RATE.perClient || overall >= CONTACT_RATE.overall) {
     return { allowed: false, retryAfterSeconds: Math.ceil(CONTACT_RATE.windowMs / 1000) };
@@ -48,6 +49,7 @@ export const createConversation = async (
 ): Promise<string> => {
   const now = new Date();
   const result = await contactConversationsCollection(await getDb()).insertOne({
+    channel: "form",
     visitor: { name: submission.name, email: submission.email },
     topic: submission.topic,
     status: "open",
@@ -64,6 +66,7 @@ const toSummary = (doc: ContactConversationDocument & { _id: ObjectId }): Conver
   const last = doc.messages.at(-1);
   return {
     id: doc._id.toHexString(),
+    channel: doc.channel ?? "form",
     name: doc.visitor.name,
     email: doc.visitor.email,
     topic: doc.topic,

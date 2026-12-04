@@ -29,6 +29,7 @@ Version 1.4, 2026-11-23 (clean topbar with account menu). Screenshots: [desktop]
 | Tools     | `resume`    | Resume Lab      | `/studio/resume`    | `resume`    |
 | Tools     | `chat`      | Inbox           | `/studio/chat`      | `chat`      |
 | Tools     | `analytics` | Pulse           | `/studio/analytics` | `analytics` |
+| Tools     | `database`  | Data Atlas      | `/studio/database`  | `database`  |
 
 - Built modules: Mission Control ([spec](../screens/STUDIO_MISSION_CONTROL_BUSINESS.md)), Launchpad ([spec](../screens/STUDIO_LAUNCHPAD_BUSINESS.md)), Content Forge ([spec](CONTENT_FORGE_BUSINESS.md)) and Inbox ([spec](../screens/STUDIO_INBOX_BUSINESS.md)). Pulse ([spec](../screens/STUDIO_PULSE_BUSINESS.md)) is built too. Resume Lab is still a **"Coming soon" placeholder** inside the shell.
 - The active item is the one whose route matches the current path (or a sub-path of it).
@@ -83,7 +84,7 @@ All shell text lives in `site_screens`, `_id: "studio-shell"` (schema `src/lib/s
 | `brand.name` / `brand.tagline` | `Studio` / `Admin console`                                                                                        |
 | `owner.name` / `owner.role`    | `Studio Owner` / `Owner` (the live database holds the real owner's name; the repository never does)               |
 | `breadcrumbRoot`               | `Studio`                                                                                                          |
-| `groups[]`                     | `Workspace`: dashboard, release, content · `Tools`: resume, chat, analytics                                       |
+| `groups[]`                     | `Workspace`: dashboard, release, content · `Tools`: resume, chat, analytics, database                             |
 | `modules.<key>`                | `label`, `title`, `description` for each module                                                                   |
 | `placeholder`                  | `badge` (`Coming soon`), `body`                                                                                   |
 | `search`                       | `placeholder` (`Search menu`), `empty` (`No matching pages`), `shortcut` (`Ctrl K`), `clear` (`Clear search`)     |
@@ -100,7 +101,7 @@ All shell text lives in `site_screens`, `_id: "studio-shell"` (schema `src/lib/s
 | Topbar                | `StudioTopbar.tsx`, `OwnerChip.tsx`                                                                                 |
 | Navigation config     | `nav.ts` (module keys → routes and icons), `use-active-module.ts`                                                   |
 | Placeholder page body | `ModulePlaceholder.tsx`                                                                                             |
-| Icons                 | New MagicIcons: `dashboard`, `release`, `content`, `resume`, `chat`, `analytics`, `logout`, `panel`                 |
+| Icons                 | New MagicIcons: `dashboard`, `release`, `content`, `resume`, `chat`, `analytics`, `database`, `logout`, `panel`     |
 | shadcn                | `sheet`, `tooltip`, `button` (`src/components/studio/ui`)                                                           |
 
 The old surface wrapper `StudioShell` (tokens, font, motion theme) is renamed `StudioSurface`.

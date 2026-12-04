@@ -48,7 +48,7 @@ The same limits are enforced again on the server (`src/lib/shared/auth/login-inp
 - Left: a light gradient brand panel (periwinkle, lavender and sky shades drifting) with the monogram and status pill on top and a labelled glass widget cluster filling the rest (overview chart card, uptime ring, activity list, auto-sync chip, secure-session badge). The illustration fills the whole panel (the logo row floats over it), and the panel is wider on large screens (`1.15fr`, `1.6fr` from `xl`). Right: the form in a 400px column with the brand name top-right and the security note at the bottom.
 - Below `lg`: a compact gradient band (monogram, status) above the form.
 - A segmented progress bar (current step name and `1/2`) shows progress; each step has an icon tile (mail, key) above its title; steps fade and slide 24px (0.28s); alerts expand and collapse; the button shows a spinner while busy and a check on success.
-- **Code boxes.** When `ADMIN_ACCESS_CODE` is 4–8 digits, the page renders one box per digit (the count comes from the server). This shows the code's length, which the lockout makes an acceptable trade for faster entry. Any other code format gets a single masked field instead.
+- **Code boxes.** When the admin's access code is 4–8 digits, the page renders one box per digit (the count is stored with the admin in `admin_users`, see [auth-security.md](../auth-security.md)). This shows the code's length, which the lockout makes an acceptable trade for faster entry. Any other code format gets a single masked field instead.
 - No scroll at 1440×900, 1280×720, 1024×768 or 375×667 (the panel tightens at heights ≤ 800px).
 
 ## 6. Acceptance criteria (verified 2026-11-23)

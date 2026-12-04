@@ -16,8 +16,6 @@ const required = (name: string): string => {
 export const env = {
   mongodbUri: () => required("MONGODB_URI"),
   mongodbDb: () => process.env.MONGODB_DB?.trim() || "mm-portfolio",
-  adminEmail: () => required("ADMIN_EMAIL"),
-  adminAccessCode: () => required("ADMIN_ACCESS_CODE"),
   sessionSecret: () => {
     const secret = required("SESSION_SECRET");
     if (secret.length < MIN_SESSION_SECRET_LENGTH) {

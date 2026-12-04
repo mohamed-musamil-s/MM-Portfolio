@@ -184,6 +184,31 @@
   --color-aurora-mist: var(--studio-aurora-mist);
   --color-aurora-ice: var(--studio-aurora-ice);
 
+  /* Data Atlas loader: disks lift apart in a wave over a breathing halo */
+  --animate-atlas-lift: atlas-lift 1.6s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  --animate-atlas-halo: atlas-halo 1.6s ease-in-out infinite;
+  @keyframes atlas-lift {
+    0%,
+    55%,
+    100% {
+      transform: translateY(0);
+    }
+    25% {
+      transform: translateY(-5px);
+    }
+  }
+  @keyframes atlas-halo {
+    0%,
+    100% {
+      opacity: 0.35;
+      transform: scale(0.85);
+    }
+    50% {
+      opacity: 0.8;
+      transform: scale(1);
+    }
+  }
+
   /* Studio shell: flowing gradient border and shimmer */
   --animate-border-flow: border-flow 6s linear infinite;
   --animate-shimmer: shimmer 2.4s ease-in-out infinite;

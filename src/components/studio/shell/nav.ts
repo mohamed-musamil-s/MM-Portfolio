@@ -10,6 +10,7 @@ export const MODULE_ROUTES: Record<StudioModule, string> = {
   resume: ROUTES.studio.resume,
   chat: ROUTES.studio.chat,
   analytics: ROUTES.studio.analytics,
+  database: ROUTES.studio.database,
 };
 
 export const MODULE_ICONS: Record<StudioModule, IconName> = {
@@ -19,6 +20,7 @@ export const MODULE_ICONS: Record<StudioModule, IconName> = {
   resume: "resume",
   chat: "chat",
   analytics: "analytics",
+  database: "database",
 };
 
 /** The module whose route is the path or one of its parents, if any. */

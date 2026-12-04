@@ -137,6 +137,27 @@ const Analytics: FC = () => {
   );
 };
 
+/** Database: three stacked disks that lift apart on hover. */
+const Database: FC = () => {
+  const { engaged } = useEngaged();
+  const lift = engaged ? 1.2 : 0;
+  return (
+    <>
+      <motion.g initial={false} animate={{ y: -lift }} transition={SPRING}>
+        <InkPath
+          d="M5 6C5 4.3 8.1 3 12 3C15.9 3 19 4.3 19 6C19 7.7 15.9 9 12 9C8.1 9 5 7.7 5 6Z"
+          order={0}
+          {...ROUND}
+        />
+      </motion.g>
+      <InkPath d="M5 6V12C5 13.7 8.1 15 12 15C15.9 15 19 13.7 19 12V6" order={1} {...ROUND} />
+      <motion.g initial={false} animate={{ y: lift }} transition={SPRING}>
+        <InkPath d="M5 12V18C5 19.7 8.1 21 12 21C15.9 21 19 19.7 19 18V12" order={2} {...ROUND} />
+      </motion.g>
+    </>
+  );
+};
+
 /** Sign out: the arrow slides out of the door. */
 const Logout: FC = () => {
   const { engaged } = useEngaged();
@@ -177,6 +198,7 @@ export const STUDIO_ICONS = {
   resume: Resume,
   chat: Chat,
   analytics: Analytics,
+  database: Database,
   logout: Logout,
   panel: Panel,
 } as const;

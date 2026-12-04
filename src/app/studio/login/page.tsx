@@ -3,9 +3,9 @@ import { redirect } from "next/navigation";
 import { BodyScope } from "@/components/studio/BodyScope";
 import { LoginFlow } from "@/components/studio/login/LoginFlow";
 import { LoginShowcase, LoginShowcaseBand } from "@/components/studio/login/LoginShowcase";
+import { getAccessCodeBoxes } from "@/lib/server/auth/credentials";
 import { getCurrentSession } from "@/lib/server/auth/session";
 import { getScreenContent } from "@/lib/server/content/screens";
-import { env } from "@/lib/server/env";
 import { getLogger } from "@/lib/server/logger";
 import { safeStudioRedirect } from "@/lib/shared/routes";
 
@@ -15,14 +15,17 @@ export const dynamic = "force-dynamic";
 const log = getLogger("auth");
 
 /**
- * A numeric code of 4–8 digits gets one input box per digit. Showing the boxes
- * reveals the length, which the lockout makes an acceptable trade for the
- * faster entry (docs/auth-security.md). Anything else uses a masked field.
+ * A numeric code of 4–8 digits gets one input box per digit (the count is stored with the admin,
+ * docs/auth-security.md). Showing the boxes reveals the length, which the lockout makes an
+ * acceptable trade for the faster entry. Anything else, or a failed lookup, uses a masked field.
  */
-const NUMERIC_CODE = /^\d{4,8}$/;
-const codeBoxes = (): number | null => {
-  const code = env.adminAccessCode().trim();
-  return NUMERIC_CODE.test(code) ? code.length : null;
+const codeBoxes = async (): Promise<number | null> => {
+  try {
+    return await getAccessCodeBoxes();
+  } catch (err) {
+    log.error({ err }, "login page: code format lookup failed");
+    return null;
+  }
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -49,7 +52,7 @@ export default async function StudioLoginPage({ searchParams }: PageProps<"/stud
     redirect(redirectTo);
   }
 
-  const content = await getScreenContent("studio-login");
+  const [content, boxes] = await Promise.all([getScreenContent("studio-login"), codeBoxes()]);
 
   return (
     <main
@@ -60,7 +63,7 @@ export default async function StudioLoginPage({ searchParams }: PageProps<"/stud
       <LoginShowcase showcase={content.showcase} />
       <div className="flex min-h-svh flex-col lg:min-h-0">
         <LoginShowcaseBand showcase={content.showcase} />
-        <LoginFlow content={content} redirectTo={redirectTo} codeLength={codeBoxes()} />
+        <LoginFlow content={content} redirectTo={redirectTo} codeLength={boxes} />
       </div>
     </main>
   );

@@ -39,7 +39,7 @@ Two guards, both in the repository:
    - **Production**: production values.
    - **Preview**: development/preview values. Optionally scope them to the `develop` branch only.
    - Leave **Development** empty unless you use `vercel env pull`.
-   - Mark `MONGODB_URI`, `ADMIN_ACCESS_CODE` and `SESSION_SECRET` as **Sensitive**.
+   - Mark `MONGODB_URI` and `SESSION_SECRET` as **Sensitive**.
 4. **MongoDB Atlas → Network Access**: allow Vercel to connect. On the free tier that means `0.0.0.0/0`, so keep the database user's password strong and its rights limited to the two databases.
 5. **Seed the production database once** (from a laptop, with `.env.production` filled in): `npm run seed:screens:prod`. Then set the real owner name and any content through the studio.
 6. Optional: **Settings → Deployment Protection** → Vercel Authentication for Preview, so only your Vercel account can open preview URLs.
@@ -66,11 +66,11 @@ Next.js picks the local file by command: `next dev` loads `.env.development`, `n
 | ---------------------- | --------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `MONGODB_URI`          | Atlas URI             | Atlas URI (ideally a separate database user) | Secret. Never logged (the logger redacts it).                                                                        |
 | `MONGODB_DB`           | `mm-portfolio`        | `mm-portfolio-prod`                          | Separate databases: preview edits never touch the live site.                                                         |
-| `ADMIN_EMAIL`          | admin email           | admin email                                  |                                                                                                                      |
-| `ADMIN_ACCESS_CODE`    | any 4+ characters     | **16+ characters**                           | Secret.                                                                                                              |
 | `SESSION_SECRET`       | random, 32+ chars     | **different** random, 32+ chars              | Secret. `openssl rand -base64 48`. Different per environment, so a preview session cookie never works on production. |
 | `LOG_LEVEL`            | `debug` / `info`      | `info`                                       |                                                                                                                      |
 | `CORS_ALLOWED_ORIGINS` | empty                 | empty                                        | Optional. Other origins allowed to read public GET APIs.                                                             |
+
+The studio admin is not a variable: it lives in each database (`admin_users`). Set it with `npm run admin:set` (development and Preview database) or `npm run admin:set:prod` (production; use a 16+ character code). See [auth-security.md](auth-security.md).
 
 ### Never committed
 

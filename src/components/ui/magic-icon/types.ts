@@ -13,6 +13,7 @@ export const ICON_NAMES = [
   "resume",
   "chat",
   "analytics",
+  "database",
   "logout",
   "panel",
 ] as const;

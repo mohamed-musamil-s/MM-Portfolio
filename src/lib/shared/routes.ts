@@ -4,6 +4,8 @@ export const ROUTES = {
   home: "/",
   maintenance: "/maintenance",
   notFound: "/404",
+  /** No-internet page; the service worker serves its saved copy (docs/screens/OFFLINE_BUSINESS.md). */
+  offline: "/offline",
   /** Studio-only live preview of a portfolio screen: `${preview}/<slug>`. */
   preview: "/preview",
   studio: {
@@ -22,6 +24,8 @@ export const ROUTES = {
     logout: "/api/auth/logout",
     health: "/api/health",
     status: "/api/status",
+    ping: "/api/ping",
+    studioMessages: "/api/studio/messages",
   },
 } as const;
 

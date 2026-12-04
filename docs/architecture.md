@@ -2,16 +2,16 @@
 
 ## Stack
 
-| Layer | Choice |
-| --- | --- |
-| Framework | Next.js 16 (App Router, Turbopack), React 19 |
-| Language | TypeScript (strict) |
-| Database | MongoDB Atlas via the official `mongodb` driver, database `mm-portfolio` |
-| Session signing | `jose` (HS256 JWT) |
-| Logging | `pino` (JSON), `pino-pretty` in development |
-| Motion | `motion` (transforms, springs, gestures), `animejs` (SVG draw and morph), `gsap` + ScrollTrigger (scroll), `lenis` (smooth scroll), `three` + R3F + drei (WebGL hero, not built yet). See [ANIMATION_UI.md](ANIMATION_UI.md) |
-| UI primitives | `radix-ui` (headless, accessible) |
-| Styling | Tailwind CSS v4 (`@tailwindcss/postcss`), `tailwind-variants` (`tv()`), `clsx` + `tailwind-merge` (`cn()`), Prettier with `prettier-plugin-tailwindcss` |
+| Layer           | Choice                                                                                                                                                                                                                       |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework       | Next.js 16 (App Router, Turbopack), React 19                                                                                                                                                                                 |
+| Language        | TypeScript (strict)                                                                                                                                                                                                          |
+| Database        | MongoDB Atlas via the official `mongodb` driver, database `mm-portfolio`                                                                                                                                                     |
+| Session signing | `jose` (HS256 JWT)                                                                                                                                                                                                           |
+| Logging         | `pino` (JSON), `pino-pretty` in development                                                                                                                                                                                  |
+| Motion          | `motion` (transforms, springs, gestures), `animejs` (SVG draw and morph), `gsap` + ScrollTrigger (scroll), `lenis` (smooth scroll), `three` + R3F + drei (WebGL hero, not built yet). See [ANIMATION_UI.md](ANIMATION_UI.md) |
+| UI primitives   | `radix-ui` (headless, accessible)                                                                                                                                                                                            |
+| Styling         | Tailwind CSS v4 (`@tailwindcss/postcss`), `tailwind-variants` (`tv()`), `clsx` + `tailwind-merge` (`cn()`), Prettier with `prettier-plugin-tailwindcss`                                                                      |
 
 Next.js 16 renamed Middleware to **Proxy**: the file is `src/proxy.ts` and it runs on the Node.js runtime.
 
@@ -94,7 +94,7 @@ src/
 Browser
   -> proxy.ts
        - adds x-request-id
-       - "/"            -> 302 /maintenance
+       - "/maintenance" -> 302 "/" while the maintenance flag is OFF
        - "/studio/**"   -> no valid signed cookie: 302 /studio/login?next=...
   -> App Router
        - page:  requireSession() checks the session in MongoDB (authoritative)
@@ -105,24 +105,31 @@ Browser
 
 ## Routes
 
-| Path | Access | Behaviour |
-| --- | --- | --- |
-| `/` | public | 302 to `/maintenance` while the maintenance flag is ON. When it's OFF: the home page (not built yet, so it shows the 404 screen). |
-| `/maintenance` | public | System-upgrade screen from database content, 200 (see [screens/MAINTENANCE_BUSINESS.md](screens/MAINTENANCE_BUSINESS.md)) |
-| `/404` | public | 404 screen from the DB (`site_screens/not-found`), status 404, auto-redirect to `/` after 10s |
-| any unknown path | public | 302 to `/404` |
-| `/studio` | protected | 302 to `/studio/dashboard` (or to login) |
-| `/studio/login` | public | two-step sign-in (email → access code); already signed in: redirect to dashboard |
-| `/studio/{dashboard,release,content,resume,chat,analytics}` | protected | placeholders |
-| `POST /api/auth/initiate-login` | public, same-origin | step 1: issue the login challenge (same answer for any valid email) |
-| `POST /api/auth/login` | public, same-origin | step 2; see [auth-security.md](auth-security.md) |
-| `POST /api/auth/logout` | session | revokes the session |
-| `GET /api/health` | public | 200 when MongoDB answers a ping, else 500 |
-| `GET /api/studio/screens/:slug` | session | Screen content + version (backend for the admin panel) |
-| `PUT /api/studio/screens/:slug` | session, same-origin | Save validated content; 409 on a version conflict |
-| `GET /api/status` | public | `{ maintenance, checkedAt }`, uncached. The maintenance page polls it every minute. |
-| `GET /api/studio/settings/maintenance` | session | `{ enabled, updatedAt, updatedBy }` |
-| `PUT /api/studio/settings/maintenance` | session, same-origin | `{ enabled: boolean }`: the admin maintenance switch |
+| Path                                                        | Access                      | Behaviour                                                                                                                                                                                                                                                 |
+| ----------------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                                                         | public                      | Home. The name splash plays over it on every visit; while the maintenance flag is ON the page moves on to `/maintenance` underneath the splash. When it's OFF: the home page, navbar and hero (see [screens/HOME_BUSINESS.md](screens/HOME_BUSINESS.md)). |
+| `/maintenance`                                              | public                      | System-upgrade screen from database content, 200 (see [screens/MAINTENANCE_BUSINESS.md](screens/MAINTENANCE_BUSINESS.md))                                                                                                                                 |
+| `/404`                                                      | public                      | 404 screen from the DB (`site_screens/not-found`), status 404, auto-redirect to `/` after 10s                                                                                                                                                             |
+| any unknown path                                            | public                      | 302 to `/404`                                                                                                                                                                                                                                             |
+| `/studio`                                                   | protected                   | 302 to `/studio/dashboard` (or to login)                                                                                                                                                                                                                  |
+| `/studio/login`                                             | public                      | two-step sign-in (email → access code); already signed in: redirect to dashboard                                                                                                                                                                          |
+| `/studio/{dashboard,release,content,resume,chat,analytics}` | protected                   | placeholders                                                                                                                                                                                                                                              |
+| `POST /api/auth/initiate-login`                             | public, same-origin         | step 1: issue the login challenge (same answer for any valid email)                                                                                                                                                                                       |
+| `POST /api/auth/login`                                      | public, same-origin         | step 2; see [auth-security.md](auth-security.md)                                                                                                                                                                                                          |
+| `POST /api/auth/logout`                                     | session                     | revokes the session                                                                                                                                                                                                                                       |
+| `GET /api/health`                                           | public                      | 200 when MongoDB answers a ping, else 500                                                                                                                                                                                                                 |
+| `GET /api/studio/screens/:slug`                             | session                     | Screen content + version (backend for the admin panel)                                                                                                                                                                                                    |
+| `PUT /api/studio/screens/:slug`                             | session, same-origin        | Save validated content; 409 on a version conflict                                                                                                                                                                                                         |
+| `GET /api/status`                                           | public                      | `{ maintenance, checkedAt }`, uncached. The maintenance page polls it every minute.                                                                                                                                                                       |
+| `GET /api/studio/settings/maintenance`                      | session                     | `{ enabled, updatedAt, updatedBy }`                                                                                                                                                                                                                       |
+| `PUT /api/studio/settings/maintenance`                      | session, same-origin        | `{ enabled: boolean }`: the admin maintenance switch                                                                                                                                                                                                      |
+| `GET /api/studio/settings/sections`                         | session                     | `{ visible, updatedAt, updatedBy }`: which portfolio sections show (Launchpad)                                                                                                                                                                            |
+| `PUT /api/studio/settings/sections`                         | session, same-origin        | `{ visible: { <section>: boolean } }` (any subset)                                                                                                                                                                                                        |
+| `GET /api/studio/screens/:slug/versions`                    | session                     | Version history of a screen (Launchpad)                                                                                                                                                                                                                   |
+| `POST /api/studio/screens/:slug/versions/:version`          | session, same-origin        | `{ expectedVersion }`: restore that version as a new one                                                                                                                                                                                                  |
+| `POST /api/contact`                                         | public, same-origin         | The contact form; stores a conversation. See [CONTACT_MESSAGES.md](features/CONTACT_MESSAGES.md)                                                                                                                                                          |
+| `GET /api/studio/messages`                                  | session                     | Conversation summaries + unread count (backend for the chat module)                                                                                                                                                                                       |
+| `GET`/`PATCH /api/studio/messages/:id`                      | session (PATCH same-origin) | One conversation; PATCH `{ unread?, status? }`                                                                                                                                                                                                            |
 
 ## MongoDB
 
@@ -136,8 +143,11 @@ Browser
   - Every public screen reads its copy from here; no user-facing text is hardcoded.
   - Content is validated with the zod schema registered in `src/lib/shared/content/screens.ts`, both on read (`getScreenContent`) and on write (`PUT /api/studio/screens/:slug`, admin session, optimistic version check).
   - Seed with `npm run seed:screens`.
+- **`contact_conversations`** holds contact-form messages, one conversation per send (indexes `conversation_recent`, `conversation_by_client`). See [CONTACT_MESSAGES.md](features/CONTACT_MESSAGES.md).
+- **`site_screen_versions`** keeps the newest 50 saved versions of each screen (`{ slug, version, content, savedAt, savedBy }`, index `screen_version`), written by every save; Launchpad lists and restores them.
 - **`site_settings`** holds site-wide switches set from the admin panel. Today that's only `_id: "maintenance"`, `{ enabled, updatedAt, updatedBy }`.
   - The proxy reads it (cached about 10s) to route `/` ↔ `/maintenance`.
+  - `_id: "sections"`, `{ visible: { about, experience, education, skills, work, recognition, contact }, updatedAt, updatedBy }`: set from Launchpad; the home page reads it on every request and skips hidden sections and their links (missing means visible).
   - `GET /api/status` exposes it publicly.
   - `GET`/`PUT /api/studio/settings/maintenance` changes it (session required).
 
@@ -145,12 +155,17 @@ Browser
 
 Local files `.env.development` / `.env.production` (templates: `.env.*.example`); Vercel Preview and Production have their own values. Full setup: [deployment.md](deployment.md). Values are read lazily, so `next build` works without secrets. A missing value throws on first use, gets logged, and the request returns 500.
 
-| Variable | Purpose |
-| --- | --- |
-| `MONGODB_URI` | Atlas connection string |
-| `MONGODB_DB` | database name (default `mm-portfolio`) |
-| `ADMIN_EMAIL` | studio admin email |
-| `ADMIN_ACCESS_CODE` | studio static access code |
-| `SESSION_SECRET` | at least 32 characters, used to sign session cookies |
-| `LOG_LEVEL` | pino level (default `info`) |
-| `CORS_ALLOWED_ORIGINS` | optional, origins allowed to read public GET APIs |
+| Variable                   | Purpose                                                                    |
+| -------------------------- | -------------------------------------------------------------------------- |
+| `MONGODB_URI`              | Atlas connection string                                                    |
+| `MONGODB_DB`               | database name (default `mm-portfolio`)                                     |
+| `ADMIN_EMAIL`              | studio admin email                                                         |
+| `ADMIN_ACCESS_CODE`        | studio static access code                                                  |
+| `SESSION_SECRET`           | at least 32 characters, used to sign session cookies                       |
+| `LOG_LEVEL`                | pino level (default `info`)                                                |
+| `CORS_ALLOWED_ORIGINS`     | optional, origins allowed to read public GET APIs                          |
+| `VERCEL_ANALYTICS_TOKEN`   | optional, Vercel access token Pulse reads Web Analytics with (server only) |
+| `VERCEL_ANALYTICS_PROJECT` | optional, the Vercel project id or name for Pulse                          |
+| `VERCEL_ANALYTICS_TEAM`    | optional, the Vercel team id or slug for Pulse                             |
+
+**Analytics.** `@vercel/analytics` (`<Analytics />`) runs on the public pages only. Pulse reads the Vercel Web Analytics API on the server: production data on the production deployment (`VERCEL_ENV=production`), preview data everywhere else ([spec](screens/STUDIO_PULSE_BUSINESS.md)).

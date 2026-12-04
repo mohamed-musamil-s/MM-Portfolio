@@ -42,8 +42,11 @@ const useIsPhone = () =>
   );
 
 const PAGE_ROUTES: Record<PreviewableScreen, string> = {
+  home: ROUTES.home,
+  splash: ROUTES.home,
   maintenance: ROUTES.maintenance,
   "not-found": ROUTES.notFound,
+  offline: ROUTES.offline,
 };
 
 const send = (frame: HTMLIFrameElement | null, message: ToPreviewMessage) =>
@@ -89,20 +92,39 @@ type PreviewPanelProps = {
   /** Texts of the field being edited (empty when none). */
   focusTexts: string[];
   focusLabel: string | null;
+  /** The focused field's section on a split screen (home), so matches stay inside it. */
+  focusScope?: string | null;
+  /** Other values of the list items the field sits in, nearest first (see the preview protocol). */
+  focusContext?: string[][];
+  /** On the home page: the section being edited, brought into view in the frame. */
+  section?: string | null;
 };
 
 /**
  * Right column of Content Forge: the real page in a scaled frame, updated as
  * you type, with the focused field outlined where it appears.
  */
-export const PreviewPanel = ({ copy, targets, drafts, focusTexts, focusLabel }: PreviewPanelProps) => {
+export const PreviewPanel = ({
+  copy,
+  targets,
+  drafts,
+  focusTexts,
+  focusLabel,
+  focusScope = null,
+  focusContext = [],
+  section = null,
+}: PreviewPanelProps) => {
   const panel = copy.previewPanel;
   const [device, setDevice] = useState<Device>("fit");
   const [chosen, setChosen] = useState<PreviewableScreen | null>(null);
   const target = chosen && targets.includes(chosen) ? chosen : (targets[0] ?? "maintenance");
   const [boxRef, box] = useSize();
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const [ready, setReady] = useState(false);
+  // A new view or page loads a new frame: it is ready only once that frame says so, and then gets
+  // the drafts, the focused field and the section again (a flag set once would skip all three).
+  const frameKey = `${target}-${device}`;
+  const [readyKey, setReadyKey] = useState<string | null>(null);
+  const ready = readyKey === frameKey;
   const [status, setStatus] = useState({ valid: true, matches: 0 });
 
   const phone = useIsPhone();
@@ -119,7 +141,7 @@ export const PreviewPanel = ({ copy, targets, drafts, focusTexts, focusLabel }: 
         return;
       }
       if (message.data.type === "ready") {
-        setReady(true);
+        setReadyKey(iframeRef.current?.dataset.frameKey ?? null);
         return;
       }
       setStatus({ valid: message.data.valid, matches: message.data.matches });
@@ -127,6 +149,11 @@ export const PreviewPanel = ({ copy, targets, drafts, focusTexts, focusLabel }: 
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, []);
+
+  // A frame that loaded before this panel listened has already said "ready": ask again.
+  useEffect(() => {
+    send(iframeRef.current, { source: "content-forge", type: "hello" });
+  }, [frameKey, box.width]);
 
   const content = drafts[target];
   const shared = drafts.shared;
@@ -137,15 +164,24 @@ export const PreviewPanel = ({ copy, targets, drafts, focusTexts, focusLabel }: 
   }, [content, ready, shared]);
 
   const focusKey = focusTexts.join("\u0000");
+  const contextKey = JSON.stringify(focusContext);
   useEffect(() => {
     if (ready) {
       send(iframeRef.current, {
         source: "content-forge",
         type: "focus",
         texts: focusKey ? focusKey.split("\u0000") : [],
+        scope: focusScope,
+        context: JSON.parse(contextKey) as string[][],
       });
     }
-  }, [focusKey, ready]);
+  }, [contextKey, focusKey, focusScope, ready]);
+
+  useEffect(() => {
+    if (ready && target === "home") {
+      send(iframeRef.current, { source: "content-forge", type: "section", section });
+    }
+  }, [ready, section, target]);
 
   const impact = !focusLabel
     ? panel.idle
@@ -178,7 +214,6 @@ export const PreviewPanel = ({ copy, targets, drafts, focusTexts, focusLabel }: 
                 onClick={() => {
                   if (key !== device) {
                     setDevice(key);
-                    setReady(false);
                   }
                 }}
                 className={cn(
@@ -214,7 +249,6 @@ export const PreviewPanel = ({ copy, targets, drafts, focusTexts, focusLabel }: 
                 aria-pressed={slug === target}
                 onClick={() => {
                   setChosen(slug);
-                  setReady(false);
                 }}
                 className={cn(
                   "rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors",
@@ -251,7 +285,8 @@ export const PreviewPanel = ({ copy, targets, drafts, focusTexts, focusLabel }: 
           {box.width > 0 ? (
             <iframe
               ref={iframeRef}
-              key={`${target}-${device}`}
+              key={frameKey}
+              data-frame-key={frameKey}
               src={`${ROUTES.preview}/${target}`}
               title={`${panel.title}: ${copy.screens[target]?.name ?? target}`}
               tabIndex={-1}

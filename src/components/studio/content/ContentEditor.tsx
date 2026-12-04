@@ -2,7 +2,10 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import {
+  Bot,
+  ArrowUpRight,
   Eye,
+  EyeOff,
   FileQuestion,
   LoaderCircle,
   PanelLeftClose,
@@ -12,22 +15,22 @@ import {
   RotateCcw,
   Search,
   Share2,
+  WifiOff,
   Wrench,
 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type FocusEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/studio/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/studio/ui/tooltip";
-import {
-  PREVIEWABLE_SCREENS,
-  isPreviewableScreen,
-  type PreviewableScreen,
-} from "@/lib/shared/content/preview-protocol";
+import { SHARED_CONSUMERS, isPreviewableScreen, type PreviewableScreen } from "@/lib/shared/content/preview-protocol";
 import { formatDateUtc } from "@/lib/shared/format";
 import type { StudioShellContent } from "@/lib/shared/content/studio-shell-schema";
 import { cn } from "@/lib/shared/cn";
+import { ROUTES } from "@/lib/shared/routes";
 import { ContentField, countFields } from "./ContentField";
+import { SECTION_ICONS } from "./section-icons";
 import {
   fill,
   getAt,
@@ -57,17 +60,28 @@ type ContentEditorProps = {
   shell: StudioShellContent;
   screens: EditableScreen[];
   maintenance: boolean;
+  /** Home sections switched off in Launchpad: listed, but shown as hidden with no fields. */
+  hiddenSections?: readonly string[];
 };
 
 const SCREEN_ICONS: Record<string, typeof Wrench> = {
   shared: Share2,
+  assistant: Bot,
   maintenance: Wrench,
   "not-found": FileQuestion,
+  offline: WifiOff,
 };
+
+/** Icons for the sections of a split screen (the home page). */
 
 type Issue = { path: (string | number)[]; message: string; code?: string; minimum?: number; maximum?: number };
 type SaveResponse =
   { ok: true; data: { version: number } } | { ok: false; error: { code: string; message: string; issues?: Issue[] } };
+
+/** Screens listed section by section (each section its own entry): only the home page, which has many. */
+const SPLIT_SCREENS: readonly string[] = ["home"];
+
+const isSplit = (slug: string) => SPLIT_SCREENS.includes(slug);
 
 const noopSubscribe = () => () => undefined;
 /** Local date-time, rendered only in the browser so server and client HTML match. */
@@ -95,8 +109,10 @@ const friendly = (issue: Issue, copy: StudioShellContent["editor"]): string => {
  * (Ctrl/⌘ + S saves). Validation errors from the server are shown on the
  * fields; a version conflict offers a reload.
  */
-export const ContentEditor = ({ shell, screens: initial, maintenance }: ContentEditorProps) => {
+export const ContentEditor = ({ shell, screens: initial, maintenance, hiddenSections = [] }: ContentEditorProps) => {
   const copy = shell.editor;
+  /** Whether a section of a split screen is switched off on the portfolio (its fields aren't edited here). */
+  const isHidden = (slug: string, key: string | null) => isSplit(slug) && key !== null && hiddenSections.includes(key);
   const router = useRouter();
   const [screens, setScreens] = useState(initial);
   const [drafts, setDrafts] = useState<Record<string, JsonObject>>(() =>
@@ -112,6 +128,8 @@ export const ContentEditor = ({ shell, screens: initial, maintenance }: ContentE
   const [mobileView, setMobileView] = useState<"edit" | "preview">("edit");
   /** The field being edited, for the preview outline. */
   const [focusPath, setFocusPath] = useState<Path | null>(null);
+  /** On a split screen, the section being edited (null: its first section). */
+  const [section, setSection] = useState<string | null>(null);
 
   const screen = screens.find((item) => item.slug === selected);
   const draft = drafts[selected];
@@ -199,13 +217,34 @@ export const ContentEditor = ({ shell, screens: initial, maintenance }: ContentE
     return () => window.removeEventListener("keydown", handleKey);
   }, [save]);
 
-  const sections = draft ? Object.entries(draft).filter(([key, value]) => matchesQuery(key, value, query)) : [];
+  const allSections = draft ? Object.entries(draft) : [];
+  // A split screen (the home page) edits one section at a time; a search still finds matches in every section.
+  const split = isSplit(selected);
+  const focusSection = split ? (section ?? allSections[0]?.[0] ?? null) : null;
+  const focusHidden = isHidden(selected, focusSection) && !query;
+  const sections = allSections.filter(
+    ([key, value]) =>
+      !isHidden(selected, key) &&
+      matchesQuery(key, value, query) &&
+      (query || focusSection === null || key === focusSection),
+  );
+  /** Sections with unsaved edits, as "slug:section", for the dots in the screens list. */
+  const dirtySections = new Set(
+    screens.flatMap((item) =>
+      isSplit(item.slug)
+        ? Object.keys(drafts[item.slug] ?? {})
+            .filter((key) => !same(drafts[item.slug]?.[key], item.content[key]))
+            .map((key) => `${item.slug}:${key}`)
+        : [],
+    ),
+  );
   const targets: PreviewableScreen[] =
-    selected === "shared" ? [...PREVIEWABLE_SCREENS] : isPreviewableScreen(selected) ? [selected] : [];
+    selected === "shared" ? [...SHARED_CONSUMERS] : isPreviewableScreen(selected) ? [selected] : [];
   const focusValue = focusPath ? getAt(draft, focusPath) : undefined;
 
-  const selectScreen = (slug: string) => {
+  const selectScreen = (slug: string, nextSection: string | null = null) => {
     setSelected(slug);
+    setSection(nextSection);
     setErrors({});
     setConflict(false);
     setFocusPath(null);
@@ -242,7 +281,11 @@ export const ContentEditor = ({ shell, screens: initial, maintenance }: ContentE
             copy={copy}
             screens={screens}
             selected={selected}
+            selectedSection={focusSection}
+            isHidden={isHidden}
+            drafts={drafts}
             dirty={dirty}
+            dirtySections={dirtySections}
             open={screensOpen}
             onToggle={() => setScreensOpen((open) => !open)}
             onSelect={selectScreen}
@@ -295,7 +338,7 @@ export const ContentEditor = ({ shell, screens: initial, maintenance }: ContentE
             )}
           >
             <div className="@container flex min-w-0 animate-in flex-col gap-4 duration-300 fade-in slide-in-from-bottom-2 motion-reduce:animate-none xl:-mx-2 xl:min-h-0 xl:flex-1 xl:[scrollbar-width:thin] xl:overflow-y-auto xl:px-2 xl:pb-2">
-              <ScreenHeader screen={screen} copy={copy} query={query} onQuery={setQuery} />
+              <ScreenHeader screen={screen} section={focusSection} copy={copy} query={query} onQuery={setQuery} />
 
               {conflict ? (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
@@ -307,7 +350,7 @@ export const ContentEditor = ({ shell, screens: initial, maintenance }: ContentE
                 </div>
               ) : null}
 
-              {sections.length > 1 && !query ? (
+              {!split && sections.length > 1 && !query ? (
                 <nav aria-label={copy.screensTitle} className="flex flex-wrap gap-1.5">
                   {sections.map(([key]) => (
                     <a
@@ -321,7 +364,9 @@ export const ContentEditor = ({ shell, screens: initial, maintenance }: ContentE
                 </nav>
               ) : null}
 
-              {sections.length === 0 ? (
+              {focusHidden ? (
+                <HiddenSection copy={copy.hiddenSection} />
+              ) : sections.length === 0 ? (
                 <p className="rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground">
                   {copy.noFields}
                 </p>
@@ -425,6 +470,9 @@ export const ContentEditor = ({ shell, screens: initial, maintenance }: ContentE
               drafts={drafts}
               focusTexts={previewTexts(focusValue)}
               focusLabel={focusPath ? fieldLabel(focusPath) : null}
+              focusScope={split && focusPath ? String(focusPath[0]) : null}
+              focusContext={focusPath ? itemContext(draft, focusPath) : []}
+              section={focusSection}
             />
           </aside>
         ) : null}
@@ -444,6 +492,25 @@ const previewTexts = (value: JsonValue | undefined): string[] => {
   return isIsoDate(value) ? [formatDateUtc(new Date(value))] : [value];
 };
 
+/**
+ * For each list item the field sits in (nearest first), the texts of that item's other plain
+ * fields: "roles › 1 › location" gives the role's company, title, period and so on.
+ */
+const itemContext = (draft: JsonValue, path: Path): string[][] => {
+  const own = new Set(previewTexts(getAt(draft, path)));
+  const groups: string[][] = [];
+  path.forEach((segment, index) => {
+    if (typeof segment !== "number") return;
+    const item = getAt(draft, path.slice(0, index + 1));
+    if (!item || typeof item !== "object" || Array.isArray(item)) return;
+    const texts = Object.values(item)
+      .flatMap((value) => previewTexts(value))
+      .filter((text) => text.trim() !== "" && !own.has(text));
+    if (texts.length > 0) groups.unshift(texts);
+  });
+  return groups;
+};
+
 /** "Status › Kicker", "Lines 2". */
 const fieldLabel = (path: Path): string =>
   path.map((segment) => (typeof segment === "number" ? String(segment + 1) : humanize(segment))).join(" › ");
@@ -453,7 +520,11 @@ const ScreensList = ({
   copy,
   screens,
   selected,
+  selectedSection,
+  isHidden,
+  drafts,
   dirty,
+  dirtySections,
   open,
   onToggle,
   onSelect,
@@ -461,10 +532,14 @@ const ScreensList = ({
   copy: StudioShellContent["editor"];
   screens: EditableScreen[];
   selected: string;
+  selectedSection: string | null;
+  isHidden: (slug: string, key: string | null) => boolean;
+  drafts: Record<string, JsonObject>;
   dirty: Set<string>;
+  dirtySections: Set<string>;
   open: boolean;
   onToggle: () => void;
-  onSelect: (slug: string) => void;
+  onSelect: (slug: string, section?: string | null) => void;
 }) => {
   const toggleLabel = open ? copy.previewPanel.hideScreens : copy.previewPanel.showScreens;
   const ToggleIcon = open ? PanelLeftClose : PanelLeftOpen;
@@ -493,82 +568,139 @@ const ScreensList = ({
         </Tooltip>
       </div>
       <ul className="flex [scrollbar-width:none] gap-1.5 overflow-x-auto lg:flex-col lg:gap-1 lg:overflow-visible">
-        {screens.map((item) => {
-          const Icon = SCREEN_ICONS[item.slug] ?? PanelsTopLeft;
-          const meta = copy.screens[item.slug];
-          const name = meta?.name ?? humanize(item.slug);
-          const active = item.slug === selected;
-          const button = (
-            <button
-              type="button"
-              onClick={() => onSelect(item.slug)}
-              aria-current={active ? "true" : undefined}
-              aria-label={open ? undefined : name}
-              className={cn(
-                "relative flex items-center gap-2.5 rounded-xl py-1.5 pr-3 pl-1.5 text-left whitespace-nowrap transition-colors duration-200 lg:w-full lg:whitespace-normal",
-                open ? "lg:items-start lg:gap-3 lg:p-2.5" : "lg:justify-center lg:p-1.5",
-                active ? "bg-primary/[0.07]" : "hover:bg-muted/70",
-              )}
-            >
-              <span
+        {screens.flatMap((item) => {
+          const parts = isSplit(item.slug) ? Object.keys(drafts[item.slug] ?? {}) : [null];
+          const group =
+            parts[0] !== null && open ? (
+              <li
+                key={`${item.slug}-group`}
+                className="hidden px-2.5 pt-3 pb-1 text-[0.625rem] font-semibold tracking-[0.12em] text-muted-foreground/70 uppercase lg:block"
+              >
+                {copy.screens[item.slug]?.name ?? humanize(item.slug)}
+              </li>
+            ) : null;
+          const entries = parts.map((part) => {
+            const Icon = part ? (SECTION_ICONS[part] ?? PanelsTopLeft) : (SCREEN_ICONS[item.slug] ?? PanelsTopLeft);
+            const meta = part ? copy.sections[part] : copy.screens[item.slug];
+            const name = meta?.name ?? humanize(part ?? item.slug);
+            const active = item.slug === selected && (part === null || part === selectedSection);
+            const changed = part ? dirtySections.has(`${item.slug}:${part}`) : dirty.has(item.slug);
+            const hidden = isHidden(item.slug, part);
+            const button = (
+              <button
+                type="button"
+                onClick={() => onSelect(item.slug, part)}
+                aria-current={active ? "true" : undefined}
+                aria-label={open ? undefined : hidden ? `${name} (${copy.hiddenSection.tag})` : name}
                 className={cn(
-                  "grid size-8 shrink-0 place-items-center rounded-lg transition-colors lg:size-9",
-                  active
-                    ? "bg-linear-to-br from-primary to-aurora-indigo text-primary-foreground shadow-sm shadow-primary/30"
-                    : "bg-muted text-muted-foreground",
+                  "relative flex items-center gap-2.5 rounded-xl py-1.5 pr-3 pl-1.5 text-left whitespace-nowrap transition-colors duration-200 lg:w-full lg:whitespace-normal",
+                  open ? "lg:items-start lg:gap-3 lg:p-2.5" : "lg:justify-center lg:p-1.5",
+                  active ? "bg-primary/[0.07]" : "hover:bg-muted/70",
                 )}
               >
-                <Icon aria-hidden className="size-4" />
-              </span>
-              <span className={cn("flex min-w-0 flex-col lg:flex-1", !open && "lg:hidden")}>
-                <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-                  <span className="truncate">{name}</span>
-                  {dirty.has(item.slug) ? <span className="size-1.5 shrink-0 rounded-full bg-warning" /> : null}
+                <span
+                  className={cn(
+                    "grid size-8 shrink-0 place-items-center rounded-lg transition-colors lg:size-9",
+                    active
+                      ? "bg-linear-to-br from-primary to-aurora-indigo text-primary-foreground shadow-sm shadow-primary/30"
+                      : "bg-muted text-muted-foreground",
+                  )}
+                >
+                  <Icon aria-hidden className="size-4" />
                 </span>
-                <span className="hidden text-xs leading-snug text-muted-foreground lg:line-clamp-2">
-                  {meta?.description}
+                <span className={cn("flex min-w-0 flex-col lg:flex-1", !open && "lg:hidden")}>
+                  <span
+                    className={cn(
+                      "flex items-center gap-2 text-sm font-medium",
+                      hidden ? "text-muted-foreground" : "text-foreground",
+                    )}
+                  >
+                    <span className="truncate">{name}</span>
+                    {changed ? <span className="size-1.5 shrink-0 rounded-full bg-warning" /> : null}
+                    {hidden ? (
+                      <span className="flex shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-[0.625rem] font-semibold text-muted-foreground">
+                        <EyeOff aria-hidden className="size-3" />
+                        {copy.hiddenSection.tag}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="hidden text-xs leading-snug text-muted-foreground lg:line-clamp-2">
+                    {meta?.description}
+                  </span>
                 </span>
-              </span>
-              {!open && dirty.has(item.slug) ? (
-                <span className="absolute top-1.5 right-1.5 hidden size-2 rounded-full bg-warning ring-2 ring-card lg:block" />
-              ) : null}
-            </button>
-          );
-          return (
-            <li key={item.slug} className="shrink-0 lg:shrink">
-              {open ? (
-                button
-              ) : (
-                <Tooltip>
-                  <TooltipTrigger asChild>{button}</TooltipTrigger>
-                  <TooltipContent side="right">{name}</TooltipContent>
-                </Tooltip>
-              )}
-            </li>
-          );
+                {!open && changed ? (
+                  <span className="absolute top-1.5 right-1.5 hidden size-2 rounded-full bg-warning ring-2 ring-card lg:block" />
+                ) : null}
+              </button>
+            );
+            return (
+              <li key={`${item.slug}-${part ?? "screen"}`} className="shrink-0 lg:shrink">
+                {open ? (
+                  button
+                ) : (
+                  <Tooltip>
+                    <TooltipTrigger asChild>{button}</TooltipTrigger>
+                    <TooltipContent side="right">
+                      {hidden ? `${name} (${copy.hiddenSection.tag})` : name}
+                    </TooltipContent>
+                  </Tooltip>
+                )}
+              </li>
+            );
+          });
+          return group ? [group, ...entries] : entries;
         })}
       </ul>
     </section>
   );
 };
 
+/** In place of the fields of a section switched off in Launchpad: why there is nothing to edit, and the way to turn it on. */
+const HiddenSection = ({ copy }: { copy: StudioShellContent["editor"]["hiddenSection"] }) => (
+  <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-card px-6 py-12 text-center">
+    <span className="grid size-11 place-items-center rounded-xl bg-muted text-muted-foreground">
+      <EyeOff aria-hidden className="size-5" />
+    </span>
+    <h3 className="text-sm font-semibold">{copy.title}</h3>
+    <p className="max-w-sm text-sm text-muted-foreground">{copy.text}</p>
+    <Button asChild size="sm" variant="outline" className="mt-1">
+      <Link href={ROUTES.studio.release}>
+        {copy.action}
+        <ArrowUpRight aria-hidden />
+      </Link>
+    </Button>
+  </div>
+);
+
 const ScreenHeader = ({
   screen,
+  section,
   copy,
   query,
   onQuery,
 }: {
   screen: EditableScreen;
+  /** On a split screen, the section being edited: its name and description lead, with the screen's name as a kicker. */
+  section: string | null;
   copy: StudioShellContent["editor"];
   query: string;
   onQuery: (value: string) => void;
 }) => {
   const time = useFormattedTime(screen.updatedAt);
   const meta = copy.screens[screen.slug];
+  const part = section ? copy.sections[section] : undefined;
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs @2xl:flex-row @2xl:items-center @2xl:justify-between @2xl:p-5">
       <div className="flex min-w-0 flex-col gap-1">
-        <h2 className="text-lg font-semibold tracking-tight">{meta?.name ?? humanize(screen.slug)}</h2>
+        {section ? (
+          <span className="text-[0.625rem] font-semibold tracking-[0.12em] text-muted-foreground/80 uppercase">
+            {meta?.name ?? humanize(screen.slug)}
+          </span>
+        ) : null}
+        <h2 className="text-lg font-semibold tracking-tight">
+          {section ? (part?.name ?? humanize(section)) : (meta?.name ?? humanize(screen.slug))}
+        </h2>
+        {part ? <p className="text-xs text-muted-foreground">{part.description}</p> : null}
         <p className="text-xs text-muted-foreground">
           <span className="rounded-md bg-muted px-1.5 py-0.5 font-medium text-foreground tabular-nums">
             {fill(copy.version, { n: screen.version })}

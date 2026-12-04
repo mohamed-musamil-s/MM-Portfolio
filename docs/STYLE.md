@@ -26,7 +26,9 @@ Version 1.6, 2026-11-23 (status pill, custom cursor, monogram, 404 screen). Sour
 
   ```css
   @layer base {
-    [data-surface="public"] { --bg-primary: #f4f3ee; /* ... */ }
+    [data-surface="public"] {
+      --bg-primary: #f4f3ee; /* ... */
+    }
   }
   ```
 
@@ -53,16 +55,16 @@ Version 1.6, 2026-11-23 (status pill, custom cursor, monogram, 404 screen). Sour
 
 ### 2.1 Tokens
 
-The palette is warm ivory paper and carbon ink, plus **exactly one accent: signal orange** (added 2026-11-22). Orange is a *signal*, not a theme colour. It marks a few specific things (see 2.5); links, focus, success and error states stay ink.
+The palette is warm ivory paper and carbon ink, plus **exactly one accent: signal orange** (added 2026-11-22). Orange is a _signal_, not a theme colour. It marks a few specific things (see 2.5); links, focus, success and error states stay ink.
 
-| CSS variable | Hex | Tailwind name | Role |
-| --- | --- | --- | --- |
-| `--bg-primary` | `#F4F3EE` | `paper` | Archival ivory paper. Full-viewport canvas behind every public page. |
-| `--bg-surface` | `#EAE8E1` | `newsprint` | Aged newsprint tint. Cards, blocks, image placeholders, input fills. |
-| `--text-primary` | `#0A0A0A` | `ink` | Screen-print carbon ink. All headings, body text, the wordmark, primary buttons. |
-| `--text-secondary` | `#2E2E2E` | `graphite` | Charcoal graphite. Microtext, metadata, captions, secondary labels. |
-| `--border-ink` | `#141414` | `rule` | Hairline rules, frames, registration marks, crosshairs. |
-| `--signal` | `#E8480F` | `signal` | **The single accent.** Non-text marks only (see 2.5). |
+| CSS variable       | Hex       | Tailwind name | Role                                                                             |
+| ------------------ | --------- | ------------- | -------------------------------------------------------------------------------- |
+| `--bg-primary`     | `#F4F3EE` | `paper`       | Archival ivory paper. Full-viewport canvas behind every public page.             |
+| `--bg-surface`     | `#EAE8E1` | `newsprint`   | Aged newsprint tint. Cards, blocks, image placeholders, input fills.             |
+| `--text-primary`   | `#0A0A0A` | `ink`         | Screen-print carbon ink. All headings, body text, the wordmark, primary buttons. |
+| `--text-secondary` | `#2E2E2E` | `graphite`    | Charcoal graphite. Microtext, metadata, captions, secondary labels.              |
+| `--border-ink`     | `#141414` | `rule`        | Hairline rules, frames, registration marks, crosshairs.                          |
+| `--signal`         | `#E8480F` | `signal`      | **The single accent.** Non-text marks only (see 2.5).                            |
 
 Each name works with every color utility: `bg-paper`, `text-ink`, `border-rule`, `outline-ink`, `fill-ink`, `stroke-rule`, `decoration-ink`.
 
@@ -74,13 +76,13 @@ Measured from the poster, the paper is `#F7F5E9` and the ink is pure black. The 
 
 ### 2.2 Contrast (WCAG 2.2)
 
-| Foreground | On `bg-paper` | On `bg-newsprint` | Allowed use |
-| --- | --- | --- | --- |
-| `text-ink` `#0A0A0A` | 17.8 : 1 | 16.2 : 1 | Any text size (AAA). |
-| `rule` `#141414` | 16.6 : 1 | 15.0 : 1 | Rules and marks; text too if needed. |
-| `text-graphite` `#2E2E2E` | 12.2 : 1 | 11.1 : 1 | Any text size (AAA). |
-| `text-paper` on `bg-ink` (inverted) | 17.8 : 1 | | Inverted blocks and buttons. |
-| `signal` `#E8480F` | 3.5 : 1 | 3.2 : 1 | Graphics and large type only (WCAG 1.4.11 needs ≥ 3 : 1). **Never body or label text.** |
+| Foreground                          | On `bg-paper` | On `bg-newsprint` | Allowed use                                                                             |
+| ----------------------------------- | ------------- | ----------------- | --------------------------------------------------------------------------------------- |
+| `text-ink` `#0A0A0A`                | 17.8 : 1      | 16.2 : 1          | Any text size (AAA).                                                                    |
+| `rule` `#141414`                    | 16.6 : 1      | 15.0 : 1          | Rules and marks; text too if needed.                                                    |
+| `text-graphite` `#2E2E2E`           | 12.2 : 1      | 11.1 : 1          | Any text size (AAA).                                                                    |
+| `text-paper` on `bg-ink` (inverted) | 17.8 : 1      |                   | Inverted blocks and buttons.                                                            |
+| `signal` `#E8480F`                  | 3.5 : 1       | 3.2 : 1           | Graphics and large type only (WCAG 1.4.11 needs ≥ 3 : 1). **Never body or label text.** |
 
 ### 2.3 Contrast rules
 
@@ -93,28 +95,30 @@ Measured from the poster, the paper is `#F7F5E9` and the ink is pure black. The 
 
 Use it sparingly: at most about six marks per screen, and never as a large fill behind text.
 
-| Allowed | Example (maintenance screen) |
-| --- | --- |
-| Live or status beacons | Pulsing status dot (`StatusDot`) |
-| A single typographic accent | The headline's final full stop |
-| Progress and "now" indicators | The ruler's elapsed line and now dot |
+| Allowed                           | Example (maintenance screen)                                            |
+| --------------------------------- | ----------------------------------------------------------------------- |
+| Live or status beacons            | Pulsing status dot (`StatusDot`)                                        |
+| A single typographic accent       | The headline's final full stop                                          |
+| Progress and "now" indicators     | The ruler's elapsed line and now dot                                    |
 | One accent inside an illustration | The cursor in the maintenance film, plus one orange detail per sequence |
-| Live-check progress | The NEXT CHECK progress line in the footer |
-| Brand tile detail | The small square on the logo tile |
-| Ambient light | One blurred background glow at 9% opacity |
+| Live-check progress               | The NEXT CHECK progress line in the footer                              |
+| Brand tile detail                 | The small square on the logo tile                                       |
+| Ambient light                     | One blurred background glow at 9% opacity                               |
 
 **Never** use it for text smaller than `text-h2`, links, focus rings, buttons' base fill, error states, or more than one element competing in the same area.
+
+**On the portfolio home (2026-12-01)** orange is a focal marker only: the navbar's current section number and reading-progress ring, the status dot, the call-to-action arrow circles, the current stop on the About timeline, the highlighted fact, the featured award's badge, the Education wax seals, and the logo's full stop. Section numbers, bullet dashes, core-skill rings, marquee dots, outlined numerals and quote marks are ink or paper tones; no background glows; no orange tiles.
 
 ### 2.4 Derived tones
 
 Derived tones are opacity applied to the base tokens, using Tailwind's `/` modifier. They are not new hex values.
 
-| Use | Classes |
-| --- | --- |
-| Halftone dots on imagery | `bg-ink/12` |
+| Use                                                                                | Classes                     |
+| ---------------------------------------------------------------------------------- | --------------------------- |
+| Halftone dots on imagery                                                           | `bg-ink/12`                 |
 | Disabled controls (always paired with `aria-disabled`; exempt from contrast rules) | `text-ink/40 border-ink/40` |
-| Construction lines | `stroke-ink/60` |
-| Paper grain overlay (range 3% to 5%) | `opacity-4` |
+| Construction lines                                                                 | `stroke-ink/60`             |
+| Paper grain overlay (range 3% to 5%)                                               | `opacity-4`                 |
 
 ### 2.6 Dark mode
 
@@ -132,14 +136,14 @@ The public site has **no dark mode**: the ivory paper is the brand.
 
 The poster uses three voices. The headline and the slash-separated labels are a **bold, regular-width neo-grotesque**, not a condensed face. The name is **dry-brush marker lettering**. Edge annotations such as `EST. 2000` and `XXX` are **technical markings**.
 
-| Role | Typeface | Weights | Utility |
-| --- | --- | --- | --- |
-| Display and headlines | **Inter Tight** | 700, 800 | `font-grotesk font-extrabold` |
-| Body | **Inter Tight** | 400, 500 | `font-grotesk font-normal` |
-| Editorial labels (poster style) | **Inter Tight** | 700 | `font-grotesk font-bold` |
-| Technical microtext | **JetBrains Mono** | 400, 500 | `font-technical` |
-| Brush wordmark "Musamil" | **Custom SVG** traced from the poster | n/a | `public/brand/musamil-wordmark.svg` |
-| Brush accents (other words) | **Permanent Marker** | 400 | `font-brush` |
+| Role                            | Typeface                              | Weights  | Utility                             |
+| ------------------------------- | ------------------------------------- | -------- | ----------------------------------- |
+| Display and headlines           | **Inter Tight**                       | 700, 800 | `font-grotesk font-extrabold`       |
+| Body                            | **Inter Tight**                       | 400, 500 | `font-grotesk font-normal`          |
+| Editorial labels (poster style) | **Inter Tight**                       | 700      | `font-grotesk font-bold`            |
+| Technical microtext             | **JetBrains Mono**                    | 400, 500 | `font-technical`                    |
+| Brush wordmark "Musamil"        | **Custom SVG** traced from the poster | n/a      | `public/brand/musamil-wordmark.svg` |
+| Brush accents (other words)     | **Permanent Marker**                  | 400      | `font-brush`                        |
 
 Why these:
 
@@ -147,12 +151,14 @@ Why these:
 - **The wordmark is an SVG asset, not a font.** No web font reproduces the poster's lettering: the slant, the dry-brush edges, the long descending "M" stroke. Trace it once and use it as a logo.
 - **Permanent Marker for other brush words.** It's the closest open-source match in weight. Caveat Brush is too light and casual next to the wordmark.
 
+**Home page display face (2026-11-26).** The home headlines (name, stats, marquee) use **Archivo** at full width through the `font-wide` utility, as in the previous portfolio. In `font-wide` and `font-glyph` stacks every capital **M** renders as the logo's M (**Zen Dots**, `public/fonts/zen-dots-m.woff2`, a one-glyph face limited by `unicode-range: U+004D`).
+
 **Loading the fonts.** Load them with `next/font/google`, which self-hosts them (no request to Google at runtime). Use `display: "swap"` and these `variable` names:
 
-| `next/font` import | `variable` |
-| --- | --- |
-| `Inter_Tight` | `--font-inter-tight` |
-| `JetBrains_Mono` | `--font-jetbrains-mono` |
+| `next/font` import | `variable`                |
+| ------------------ | ------------------------- |
+| `Inter_Tight`      | `--font-inter-tight`      |
+| `JetBrains_Mono`   | `--font-jetbrains-mono`   |
 | `Permanent_Marker` | `--font-permanent-marker` |
 
 `PublicShell` puts those three class names on its root element. The public surface then maps them to `font-grotesk`, `font-technical` and `font-brush`.
@@ -161,18 +167,18 @@ Why these:
 
 Mobile-first. The fluid sizes use `clamp()` and scale between a 360px and a 1440px viewport. Each utility sets size, line height and tracking together.
 
-| Utility | Size | Line height | Tracking | Pair with |
-| --- | --- | --- | --- | --- |
-| (wordmark SVG height) | `clamp(5rem, 20vw, 18rem)` via `text-wordmark` + `h-[1em]` | 0.85 | n/a | brush SVG |
-| `text-display` | `clamp(3.5rem, 10vw, 9rem)` | 0.92 | `-0.02em` | `font-grotesk font-extrabold uppercase` |
-| `text-h1` | `clamp(2.5rem, 6vw, 5rem)` | 0.95 | `-0.015em` | `font-grotesk font-extrabold uppercase` |
-| `text-h2` | `clamp(1.75rem, 3.5vw, 3rem)` | 1.0 | `-0.01em` | `font-grotesk font-extrabold uppercase` |
-| `text-h3` | `clamp(1.25rem, 2vw, 1.75rem)` | 1.1 | `0` | `font-grotesk font-bold uppercase` |
-| `text-lead` | `clamp(1.125rem, 1.6vw, 1.375rem)` | 1.45 | `0` | `font-grotesk` |
-| `text-body` | `1rem` (16px), `1.0625rem` from 1024px | 1.6 | `0` | `font-grotesk` |
-| `text-label` | `0.8125rem` (13px) | 1.3 | `0.04em` | `font-grotesk font-bold uppercase` |
-| `text-micro` | `0.6875rem` (11px) | 1.4 | `0.2em` | `font-technical uppercase` |
-| `text-micro-deco` | `0.625rem` (10px) | 1.4 | `0.25em` | `font-technical uppercase`, decorative only |
+| Utility               | Size                                                       | Line height | Tracking   | Pair with                                   |
+| --------------------- | ---------------------------------------------------------- | ----------- | ---------- | ------------------------------------------- |
+| (wordmark SVG height) | `clamp(5rem, 20vw, 18rem)` via `text-wordmark` + `h-[1em]` | 0.85        | n/a        | brush SVG                                   |
+| `text-display`        | `clamp(3.5rem, 10vw, 9rem)`                                | 0.92        | `-0.02em`  | `font-grotesk font-extrabold uppercase`     |
+| `text-h1`             | `clamp(2.5rem, 6vw, 5rem)`                                 | 0.95        | `-0.015em` | `font-grotesk font-extrabold uppercase`     |
+| `text-h2`             | `clamp(1.75rem, 3.5vw, 3rem)`                              | 1.0         | `-0.01em`  | `font-grotesk font-extrabold uppercase`     |
+| `text-h3`             | `clamp(1.25rem, 2vw, 1.75rem)`                             | 1.1         | `0`        | `font-grotesk font-bold uppercase`          |
+| `text-lead`           | `clamp(1.125rem, 1.6vw, 1.375rem)`                         | 1.45        | `0`        | `font-grotesk`                              |
+| `text-body`           | `1rem` (16px), `1.0625rem` from 1024px                     | 1.6         | `0`        | `font-grotesk`                              |
+| `text-label`          | `0.8125rem` (13px)                                         | 1.3         | `0.04em`   | `font-grotesk font-bold uppercase`          |
+| `text-micro`          | `0.6875rem` (11px)                                         | 1.4         | `0.2em`    | `font-technical uppercase`                  |
+| `text-micro-deco`     | `0.625rem` (10px)                                          | 1.4         | `0.25em`   | `font-technical uppercase`, decorative only |
 
 Don't use Tailwind's default `text-sm`, `text-xl` and so on in public components. They aren't part of this scale.
 
@@ -193,7 +199,7 @@ Don't use Tailwind's default `text-sm`, `text-xl` and so on in public components
 
 **Labels and microtext**
 
-5. Labels follow the poster's slash pattern, `MINDSET / AMBITION / FREEDOM`: words separated by ` / ` with a regular space on each side. Wrap the separators in `aria-hidden` spans, or write them as a list.
+5. Labels follow the poster's slash pattern, `MINDSET / AMBITION / FREEDOM`: words separated by `/` with a regular space on each side. Wrap the separators in `aria-hidden` spans, or write them as a list.
 6. Technical microtext (`font-technical`) is for metadata only: dates, indices, coordinates, figure numbers, `EST. 2000`.
    - The smallest readable size is `text-micro` (11px). `text-micro-deco` is only for `aria-hidden` decoration.
    - Vertical edge annotations use `[writing-mode:vertical-rl] rotate-180`, so they read bottom to top as on the poster's right edge.
@@ -211,26 +217,28 @@ Don't use Tailwind's default `text-sm`, `text-xl` and so on in public components
 
 Spacing uses Tailwind's default 4px (`0.25rem`) scale. Only these steps are allowed:
 
-| Step | px | Example | Step | px | Example |
-| --- | --- | --- | --- | --- | --- |
-| `1` | 4 | `gap-1` | `8` | 32 | `p-8` |
-| `2` | 8 | `gap-2` | `12` | 48 | `mt-12` |
-| `3` | 12 | `gap-3` | `16` | 64 | `py-16` |
-| `4` | 16 | `p-4` | `24` | 96 | `py-24` |
-| `6` | 24 | `gap-6` | `32` | 128 | `py-32` |
-| | | | `48` | 192 | `py-48` |
+| Step | px  | Example | Step | px  | Example |
+| ---- | --- | ------- | ---- | --- | ------- |
+| `1`  | 4   | `gap-1` | `8`  | 32  | `p-8`   |
+| `2`  | 8   | `gap-2` | `12` | 48  | `mt-12` |
+| `3`  | 12  | `gap-3` | `16` | 64  | `py-16` |
+| `4`  | 16  | `p-4`   | `24` | 96  | `py-24` |
+| `6`  | 24  | `gap-6` | `32` | 128 | `py-32` |
+|      |     |         | `48` | 192 | `py-48` |
 
-Section rhythm: `py-24` on mobile and `lg:py-48` on desktop. Use `gap-*` between siblings rather than margins.
+Section rhythm (portfolio, 2026-12-01): `py-16` on phones, `md:py-20` (80px) from tablets up, so about 160px between two sections on desktop, close to the pinned sections' own endings; under a section header `mb-10`, `md:mb-12`, `lg:mb-14`. Use `gap-*` between siblings rather than margins.
+
+Reading measure: narrative paragraphs (bio, intro, project summaries, role highlights, the contact note) stop at `max-w-[62ch]` with a 1.65 line height (`text-lead` carries it). Section titles are `clamp(2.75rem, 6.5vw, 6.5rem)` in the wide face, with no outlined index numeral behind them.
 
 ### 4.2 Frame and margins
 
 These are measured from the poster and expressed as fractions of the viewport.
 
-| Utility | Value | Meaning |
-| --- | --- | --- |
-| `frame` (as in `inset-frame`, `top-frame`, `p-frame`) | `clamp(16px, 3.5vw, 56px)` | Distance from the viewport edge to the registration crosshairs. |
-| `page` (as in `px-page`, `left-page`) | `clamp(24px, 7vw, 128px)` | Distance from the edge to text content (the poster's left text column). |
-| `max-w-poster` | `1440px` | The grid stops growing here. The paper background keeps going. |
+| Utility                                               | Value                      | Meaning                                                                 |
+| ----------------------------------------------------- | -------------------------- | ----------------------------------------------------------------------- |
+| `frame` (as in `inset-frame`, `top-frame`, `p-frame`) | `clamp(16px, 3.5vw, 56px)` | Distance from the viewport edge to the registration crosshairs.         |
+| `page` (as in `px-page`, `left-page`)                 | `clamp(24px, 7vw, 128px)`  | Distance from the edge to text content (the poster's left text column). |
+| `max-w-poster`                                        | `1440px`                   | The grid stops growing here. The paper background keeps going.          |
 
 ### 4.3 Swiss editorial grid
 
@@ -265,13 +273,13 @@ Every motif is decorative and must carry all of the following:
 
 This is the core mark: a circle with a cross through it, the cross extending past the circle.
 
-| Property | Value |
-| --- | --- |
-| Circle diameter | `size-6` (24px) on desktop, `size-4.5` (18px) on mobile |
-| Cross length | 1.5 × the diameter, centered |
-| Stroke | 1px `stroke-rule`, `fill-none` |
-| Placement (desktop) | 4 corners at `inset-frame`, plus the midpoints of the top, bottom, left and right edges |
-| Placement (below 640px) | 4 corners only; the midpoint marks get `hidden sm:block` |
+| Property                | Value                                                                                   |
+| ----------------------- | --------------------------------------------------------------------------------------- |
+| Circle diameter         | `size-6` (24px) on desktop, `size-4.5` (18px) on mobile                                 |
+| Cross length            | 1.5 × the diameter, centered                                                            |
+| Stroke                  | 1px `stroke-rule`, `fill-none`                                                          |
+| Placement (desktop)     | 4 corners at `inset-frame`, plus the midpoints of the top, bottom, left and right edges |
+| Placement (below 640px) | 4 corners only; the midpoint marks get `hidden sm:block`                                |
 
 - **Corner companions.** A corner crosshair can carry a 64px hairline just below it (`h-px w-16 bg-rule`), plus a 40px vertical tick beside it (`h-10 w-px bg-rule`), mirroring the poster's top-left corner.
 - **Bullseye variant.** A crosshair with a solid ink dot (40% of the diameter) at its center. Use it at most twice per screen, top-right and bottom-right, to mark the "registered" corner.
@@ -310,7 +318,7 @@ Render the grain as one element inside `PublicShell`:
 ```tsx
 <div
   aria-hidden
-  className="pointer-events-none fixed inset-0 z-50 bg-[url(/textures/grain.svg)] bg-size-[256px] opacity-4 mix-blend-multiply print:hidden contrast-more:hidden"
+  className="pointer-events-none fixed inset-0 z-50 bg-[url(/textures/grain.svg)] bg-size-[256px] opacity-4 mix-blend-multiply contrast-more:hidden print:hidden"
 />
 ```
 
@@ -369,7 +377,7 @@ All public buttons are `<ActionButton variant="editorial-ink">`. That's the defa
 The navigation mirrors the poster's top-right label, `MINDSET / AMBITION / FREEDOM`.
 
 - **Desktop:**
-  - A single row of label links separated by ` / ` (`hidden md:flex items-center gap-2`), top-right, aligned to `px-page`.
+  - A single row of label links separated by `/` (`hidden md:flex items-center gap-2`), top-right, aligned to `px-page`.
   - No bar, background or logo block.
   - A small brush or grotesk monogram sits top-left.
 - **Current page:** `aria-current="page"` plus `aria-[current=page]:border-b-2 aria-[current=page]:border-ink`.
@@ -393,6 +401,10 @@ As of 2026-11-23 (v1.7) this is **one viewport (`h-svh`) with no scrolling**, on
 - **Ruler:** a full-width timeline with an orange elapsed line, a now dot, and dates at both ends.
 - **Footer:** three spaced columns on hairlines: LAST CHECKED, NEXT CHECK (orange progress, every minute) and the note.
 
+### 6.4b Name splash
+
+Spec: [screens/SPLASH_BUSINESS.md](screens/SPLASH_BUSINESS.md). Plays on every visit to `/`, on the paper surface with the three public typefaces (grotesk, technical, brush); signal orange is the through-line dot and the only accent. All words come from the database (`site_screens`, `_id: "splash"`).
+
 ### 6.5 404 screen
 
 Spec: [screens/NOT_FOUND_BUSINESS.md](screens/NOT_FOUND_BUSINESS.md). Same frame and family as maintenance. All copy comes from the database (`site_screens`, `_id: "not-found"`).
@@ -403,6 +415,16 @@ Spec: [screens/NOT_FOUND_BUSINESS.md](screens/NOT_FOUND_BUSINESS.md). Same frame
 - **Actions:** `RETURN TO MAIN PAGE` (`ActionButton` navigate, solid tone) and a **signal countdown ring** (10s by default) with `REDIRECTING IN` and a `PAUSE` / `RESUME` text button.
 - **Footer:** a full-width hairline that fills in signal orange over the countdown, led by a dot.
 - The response keeps HTTP status 404. The redirect is client-side and can be paused; it never runs while the tab is hidden.
+
+### 6.5b Offline screen and notice
+
+Spec: [screens/OFFLINE_BUSINESS.md](screens/OFFLINE_BUSINESS.md). Same frame and family as maintenance and 404; all copy comes from the database (`site_screens`, `_id: "offline"`).
+
+- **Header:** the animated monogram; `● NO CONNECTION` on the right (the dot pulses while offline, turns solid ink once back online).
+- **Drawing:** an ink cable with a plug, a wall socket and one **orange spark** in the gap, in a ruled plate with crop marks and a registration mark beside the mono `ERR_INTERNET_DISCONNECTED` caption. The plug reaches for the socket on every check and plugs in when the connection returns (the spark goes out; the socket's small light turns orange instead).
+- **Text:** kicker, `YOU'RE OFFLINE.` (orange full stop), body, the `TRY AGAIN` status pill and its hint, then three numbered quick checks on a hairline row.
+- **Footer:** LAST CHECKED, NEXT CHECK (orange progress line) and the note.
+- **Notice (public pages):** bottom-left, a paper tile on an offset ink plate, `● YOU'RE OFFLINE` in mono with one line under it; `BACK ONLINE` for 2.5 seconds when the connection returns.
 
 ### 6.6 Image treatment
 
@@ -463,28 +485,28 @@ This section used to ban parallax and springs. As of 2026-11-22 the motion direc
 
 These rules still apply on top:
 
-| Rule | Detail |
-| --- | --- |
-| Easing | `ease-print` (`cubic-bezier(0.2, 0, 0, 1)`) for tweens. Springs are damped with no visible overshoot. Never elastic easing. **Exception (2026-11-23):** one small settle overshoot is allowed for drop-ins (the 404 full stop, film blocks) only. |
-| Durations | 0.24s fast, 0.48s base, 0.9s slow (`MOTION_THEMES.portfolio`). |
-| Properties | Only `transform`, `opacity` and `clip-path`. SVG `d` and stroke dash are allowed inside icons. Never `transition-all`. |
-| Colour | Colour is never animated. Inversion uses `mix-blend-difference` or a layer wipe, not a colour tween. |
-| Grain | The CSS paper grain (5.6) stays static. Moving halftone or grain belongs only to the hero WebGL canvas (ANIMATION_UI §10.1). |
-| Parallax | Small drift only (speeds of 0.05 to 0.25). Below `md`, at most two layers move. No scroll-jacking beyond Lenis smoothing and a single hero pin. |
-| Reduced motion | Under `prefers-reduced-motion: reduce`, everything above is off: no Lenis, parallax, magnetism, canvas animation, decoding or skew. Content appears in its final state. |
+| Rule           | Detail                                                                                                                                                                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Easing         | `ease-print` (`cubic-bezier(0.2, 0, 0, 1)`) for tweens. Springs are damped with no visible overshoot. Never elastic easing. **Exception (2026-11-23):** one small settle overshoot is allowed for drop-ins (the 404 full stop, film blocks) only. |
+| Durations      | 0.24s fast, 0.48s base, 0.9s slow (`MOTION_THEMES.portfolio`).                                                                                                                                                                                    |
+| Properties     | Only `transform`, `opacity` and `clip-path`. SVG `d` and stroke dash are allowed inside icons. Never `transition-all`.                                                                                                                            |
+| Colour         | Colour is never animated. Inversion uses `mix-blend-difference` or a layer wipe, not a colour tween.                                                                                                                                              |
+| Grain          | The CSS paper grain (5.6) stays static. Moving halftone or grain belongs only to the hero WebGL canvas (ANIMATION_UI §10.1).                                                                                                                      |
+| Parallax       | Small drift only (speeds of 0.05 to 0.25). Below `md`, at most two layers move. No scroll-jacking beyond Lenis smoothing and a single hero pin.                                                                                                   |
+| Reduced motion | Under `prefers-reduced-motion: reduce`, everything above is off: no Lenis, parallax, magnetism, canvas animation, decoding or skew. Content appears in its final state.                                                                           |
 
 ## 8. Token reference
 
 The source of truth is `src/app/globals.css`.
 
-| Group | Utilities | Variable on `[data-surface="public"]` |
-| --- | --- | --- |
-| Color | `paper`, `newsprint`, `ink`, `graphite`, `rule`, `signal` | `--bg-primary`, `--bg-surface`, `--text-primary`, `--text-secondary`, `--border-ink`, `--signal` |
-| Font family | `font-grotesk`, `font-technical`, `font-brush` | `--public-font-grotesk`, `--public-font-technical`, `--public-font-brush` |
-| Type size | `text-wordmark`, `text-display`, `text-h1`, `text-h2`, `text-h3`, `text-lead`, `text-body`, `text-label`, `text-micro`, `text-micro-deco` | `--fs-*` |
-| Spacing | `*-frame`, `*-page` (padding, margin, inset, gap) | `--frame-inset`, `--page-margin` |
-| Width | `max-w-poster` | `--max-content` |
-| Easing | `ease-print` | fixed: `cubic-bezier(0.2, 0, 0, 1)` |
+| Group       | Utilities                                                                                                                                 | Variable on `[data-surface="public"]`                                                            |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Color       | `paper`, `newsprint`, `ink`, `graphite`, `rule`, `signal`                                                                                 | `--bg-primary`, `--bg-surface`, `--text-primary`, `--text-secondary`, `--border-ink`, `--signal` |
+| Font family | `font-grotesk`, `font-technical`, `font-brush`                                                                                            | `--public-font-grotesk`, `--public-font-technical`, `--public-font-brush`                        |
+| Type size   | `text-wordmark`, `text-display`, `text-h1`, `text-h2`, `text-h3`, `text-lead`, `text-body`, `text-label`, `text-micro`, `text-micro-deco` | `--fs-*`                                                                                         |
+| Spacing     | `*-frame`, `*-page` (padding, margin, inset, gap)                                                                                         | `--frame-inset`, `--page-margin`                                                                 |
+| Width       | `max-w-poster`                                                                                                                            | `--max-content`                                                                                  |
+| Easing      | `ease-print`                                                                                                                              | fixed: `cubic-bezier(0.2, 0, 0, 1)`                                                              |
 
 **Adding a token:**
 

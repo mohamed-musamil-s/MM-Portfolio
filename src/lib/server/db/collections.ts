@@ -1,10 +1,13 @@
 import type { Collection, Db, ObjectId } from "mongodb";
+import type { ConversationChannel, MessageSender } from "@/lib/shared/contact/contact-schema";
 
 export const COLLECTIONS = {
   sessions: "sessions",
   authAttempts: "auth_attempts",
   siteScreens: "site_screens",
   siteSettings: "site_settings",
+  contactConversations: "contact_conversations",
+  siteScreenVersions: "site_screen_versions",
 } as const;
 
 export type SessionDocument = {
@@ -57,3 +60,63 @@ export type MaintenanceSettingDocument = {
 
 export const siteSettingsCollection = (db: Db): Collection<MaintenanceSettingDocument> =>
   db.collection<MaintenanceSettingDocument>(COLLECTIONS.siteSettings);
+
+/** Which portfolio sections show (`_id: "sections"`, docs/screens/STUDIO_LAUNCHPAD_BUSINESS.md). */
+export type SectionVisibilityDocument = {
+  _id: "sections";
+  /** Missing keys mean visible. */
+  visible: Partial<Record<string, boolean>>;
+  updatedAt: Date;
+  updatedBy: string;
+};
+
+export const sectionVisibilityCollection = (db: Db): Collection<SectionVisibilityDocument> =>
+  db.collection<SectionVisibilityDocument>(COLLECTIONS.siteSettings);
+
+/**
+ * One conversation per contact-form submission (docs/features/CONTACT_MESSAGES.md).
+ * Shaped for the studio's chat module: replies are appended to `messages`.
+ */
+export type ContactConversationDocument = {
+  _id?: ObjectId;
+  /** Missing on contact-form conversations stored before the chat bot existed: read as "form". */
+  channel?: ConversationChannel;
+  /** Empty name and email for a chat bot conversation. */
+  visitor: { name: string; email: string };
+  topic: string;
+  status: "open" | "archived";
+  /** True until the owner opens it in the studio. */
+  unread: boolean;
+  messages: { from: MessageSender; body: string; at: Date }[];
+  createdAt: Date;
+  lastMessageAt: Date;
+  /** Kept for abuse limits and context; never shown on the public site. */
+  meta: {
+    /** SHA-256 of the client IP with the session secret (the raw IP is never stored). */
+    ipHash: string;
+    userAgent: string;
+    page: string;
+    referrer: string;
+    /** Chat bot only: SHA-256 of the token the visitor's browser holds to continue the chat. */
+    tokenHash?: string;
+  };
+};
+
+export const contactConversationsCollection = (db: Db): Collection<ContactConversationDocument> =>
+  db.collection<ContactConversationDocument>(COLLECTIONS.contactConversations);
+
+/**
+ * A saved version of a database-managed screen (Launchpad's version history,
+ * docs/screens/STUDIO_LAUNCHPAD_BUSINESS.md): the content as it was at `version`.
+ */
+export type ScreenVersionDocument = {
+  _id?: ObjectId;
+  slug: string;
+  version: number;
+  content: unknown;
+  savedAt: Date;
+  savedBy: string;
+};
+
+export const screenVersionsCollection = (db: Db): Collection<ScreenVersionDocument> =>
+  db.collection<ScreenVersionDocument>(COLLECTIONS.siteScreenVersions);

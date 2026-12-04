@@ -1,15 +1,23 @@
 import type { z } from "zod";
+import { assistantContentSchema, type AssistantContent } from "./assistant-schema";
+import { homeContentSchema, type HomeContent } from "./home-schema";
 import { maintenanceContentSchema, type MaintenanceContent } from "./maintenance-schema";
 import { notFoundContentSchema, type NotFoundContent } from "./not-found-schema";
+import { offlineContentSchema, type OfflineContent } from "./offline-schema";
 import { sharedContentSchema, type SharedContent } from "./shared-schema";
+import { splashContentSchema, type SplashContent } from "./splash-schema";
 import { studioLoginContentSchema, type StudioLoginContent } from "./studio-login-schema";
 import { studioShellContentSchema, type StudioShellContent } from "./studio-shell-schema";
 
 /** Content type of every database-managed screen, by slug (`site_screens._id`). */
 type ScreenContentMap = {
   shared: SharedContent;
+  home: HomeContent;
+  assistant: AssistantContent;
+  splash: SplashContent;
   maintenance: MaintenanceContent;
   "not-found": NotFoundContent;
+  offline: OfflineContent;
   "studio-login": StudioLoginContent;
   "studio-shell": StudioShellContent;
 };
@@ -26,8 +34,12 @@ export type ScreenContent<S extends ScreenSlug> = ScreenContentMap[S];
  */
 export const SCREEN_SCHEMAS: { [S in ScreenSlug]: z.ZodType<ScreenContentMap[S]> } = {
   shared: sharedContentSchema,
+  home: homeContentSchema,
+  assistant: assistantContentSchema,
+  splash: splashContentSchema,
   maintenance: maintenanceContentSchema,
   "not-found": notFoundContentSchema,
+  offline: offlineContentSchema,
   "studio-login": studioLoginContentSchema,
   "studio-shell": studioShellContentSchema,
 };
@@ -35,7 +47,17 @@ export const SCREEN_SCHEMAS: { [S in ScreenSlug]: z.ZodType<ScreenContentMap[S]>
 /**
  * Screens of the public portfolio site: the only ones Content Forge edits.
  * Studio screens (login, shell) stay in the database but are not listed there.
+ * `assistant` is the portfolio chat bot (docs/components/ASSISTANT_BUSINESS.md); `offline` is the
+ * no-internet page and notice (docs/screens/OFFLINE_BUSINESS.md).
  */
-export const PORTFOLIO_SCREENS = ["shared", "maintenance", "not-found"] as const satisfies readonly ScreenSlug[];
+export const PORTFOLIO_SCREENS = [
+  "shared",
+  "splash",
+  "home",
+  "assistant",
+  "maintenance",
+  "not-found",
+  "offline",
+] as const satisfies readonly ScreenSlug[];
 
 export const isScreenSlug = (value: string): value is ScreenSlug => Object.hasOwn(SCREEN_SCHEMAS, value);

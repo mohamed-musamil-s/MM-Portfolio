@@ -18,18 +18,18 @@ Done:
 
 Verified against a production build (`next start`), without a database:
 
-| Request | Result |
-| --- | --- |
-| `/` | 302 to `/maintenance` |
-| `/maintenance` | 200 |
-| `/404` | 404 |
-| `/does/not/exist` | 302 to `/404` |
+| Request                                           | Result                          |
+| ------------------------------------------------- | ------------------------------- |
+| `/`                                               | 302 to `/maintenance`           |
+| `/maintenance`                                    | 200                             |
+| `/404`                                            | 404                             |
+| `/does/not/exist`                                 | 302 to `/404`                   |
 | `/studio`, `/studio/dashboard`, `/studio/unknown` | 302 to `/studio/login?next=...` |
-| a forged cookie | 302 to login, cookie cleared |
-| `/studio/login` | 200 |
-| `/api/nope` | JSON 404 |
-| cross-origin login | 403 |
-| login and health with no `MONGODB_URI` | logged 500 with `requestId` |
+| a forged cookie                                   | 302 to login, cookie cleared    |
+| `/studio/login`                                   | 200                             |
+| `/api/nope`                                       | JSON 404                        |
+| cross-origin login                                | 403                             |
+| login and health with no `MONGODB_URI`            | logged 500 with `requestId`     |
 
 ## 2026-11-22: Verified against MongoDB Atlas
 
@@ -37,22 +37,22 @@ The Atlas database already had `sessions` and `auth_attempts` collections. Their
 
 Verified with a production build (`next start`) connected to Atlas:
 
-| Check | Result |
-| --- | --- |
-| `GET /api/health` | 200, database up |
-| Boot logs | connecting, connected, server state changes, indexes ensured |
-| Wrong code, wrong email | 401 |
-| Empty body | 400 |
-| 5 failures from one IP | locked; correct credentials then get 429 with `Retry-After: 900` |
-| Correct login | 200; cookie is `Secure; HttpOnly; SameSite=strict`, expires in 12 h |
-| Session row in `sessions` | stores only the token hash |
-| All 6 studio pages with the session | 200 |
-| `/studio` | 302 to `/studio/dashboard` |
-| `/studio/login` while signed in | redirect to dashboard |
-| Logout | 200; cookie cleared, row deleted |
-| Old cookie after logout | rejected by the server guard, redirect to login |
-| Browser: login form, then `?next=` target, then sign out | works |
-| Server errors during the run | none |
+| Check                                                    | Result                                                              |
+| -------------------------------------------------------- | ------------------------------------------------------------------- |
+| `GET /api/health`                                        | 200, database up                                                    |
+| Boot logs                                                | connecting, connected, server state changes, indexes ensured        |
+| Wrong code, wrong email                                  | 401                                                                 |
+| Empty body                                               | 400                                                                 |
+| 5 failures from one IP                                   | locked; correct credentials then get 429 with `Retry-After: 900`    |
+| Correct login                                            | 200; cookie is `Secure; HttpOnly; SameSite=strict`, expires in 12 h |
+| Session row in `sessions`                                | stores only the token hash                                          |
+| All 6 studio pages with the session                      | 200                                                                 |
+| `/studio`                                                | 302 to `/studio/dashboard`                                          |
+| `/studio/login` while signed in                          | redirect to dashboard                                               |
+| Logout                                                   | 200; cookie cleared, row deleted                                    |
+| Old cookie after logout                                  | rejected by the server guard, redirect to login                     |
+| Browser: login form, then `?next=` target, then sign out | works                                                               |
+| Server errors during the run                             | none                                                                |
 
 ## 2026-11-22: Public design system spec
 
@@ -127,6 +127,7 @@ Verified with a production build (`next start`) connected to Atlas:
   - in the root `<title>` and description.
 
   The internal identifiers (database name `mm-portfolio`, token issuer, log app name) were left alone: visitors never see them, and renaming the database would disconnect the existing data.
+
 - [x] Fixed: the short-screen Tailwind classes were built from a template string, so Tailwind never generated them; they're now written out in full.
 - Note: the in-app browser throttles animation frames while it's unfocused, so screenshots sometimes catch the wireframe before it has drawn in. It draws normally in a visible tab.
 
@@ -317,10 +318,84 @@ Verified with a production build (`next start`) connected to Atlas:
 ## 2026-11-23: First deployment (Vercel project md-musamil)
 
 - [x] Production branch set to `go-live` (Vercel had picked `develop`, the GitHub default). 12 environment variables (6 Production, 6 Preview). Production database `mm-portfolio-prod` filled with a copy of the development content.
-- [x] `go-live` deployed to Production: https://md-musamil-tau.vercel.app. Verified: `/api/health` database up, `/` → `/maintenance` with live content, unknown pages → 404, studio redirects to login, security headers present, cross-origin write 403, favicon served.
+- [x] `go-live` deployed to Production: https://md-musamil.vercel.app. Verified: `/api/health` database up, `/` → `/maintenance` with live content, unknown pages → 404, studio redirects to login, security headers present, cross-origin write 403, favicon served.
 - [x] `develop` deployed to Preview (protected by Vercel Authentication); `/api/health` database up. The build guard cancelled the two `develop`-as-production attempts, as designed.
 
+## 2026-11-23: Name splash
+
+- New screen `site_screens/splash` ([spec](screens/SPLASH_BUSINESS.md)), redesigned on 2026-11-25 from the three reference videos (`docs/reference/splash-1..3.mp4`) into a 33-second showreel: hook (the full name shrinks letter by letter into "MM."), loading counter, colour floods, a browser window built with a dragged card, a terminal deploying to a live card, a dot matrix (wave, halftone sphere, monogram), a skills node graph, stacked statements, and a new end card. It ends with the logo flying into the page's navbar.
+- Every style is computed from time (`src/components/splash/splash-timeline.ts`); springs and expo easing in `src/lib/shared/motion/time-easing.ts`; the dot matrix, pulses and orbit are drawn on one canvas.
+- Plays on every visit to `/` only (not other pages, no studio preview). Skip intro pill, Esc, or the call to action open the page; off for reduced motion. While maintenance is on, `/` moves on to `/maintenance` underneath the splash (the proxy no longer redirects `/`).
+- Words editable in Content Forge (no live preview for this screen).
+
+## 2026-11-26: Home — navbar and hero
+
+- New screen `site_screens/home` ([spec](screens/HOME_BUSINESS.md)), editable in Content Forge.
+- Navbar (`src/components/home/SiteNav.tsx`): monogram left (the splash lands its logo on it), floating glass pill of links with a sliding ink highlight, availability chip, magnetic call to action; hides on scroll down, returns on scroll up, condenses past the top; full-screen phone menu (Esc, focus trap, focus returns).
+- Hero (`src/components/home/Hero.tsx`), redesigned the same day for a clean, non-overlapping layout: statement, brush signature, intro and calls to action on the left; a framed halftone sphere with its tags on the right; facts along the bottom. 200svh section with a sticky stage: each layer moves at its own scroll speed, the stage shrinks into a card on ink; pointer depth on the sphere; velocity skew; an ink velocity marquee under it.
+- Later the same day the home was redesigned after the previous portfolio (`mm.s-portfolio`): name in Archivo expanded with the Zen Dots "M" glyph, ink portrait (`public/portraits/hero-portrait.svg`), stats rail counting up, pill buttons, glass capsule navbar with the name beside the monogram.
+- Navbar restyled: slash-separated labels with a letter-roll hover and an orange dot; transparent at the top, a blurred paper bar when it returns on scroll up.
+- Entrances wait for the splash to start leaving (`useIntroReady`, `src/components/splash/splash-state.ts`).
+
+## 2026-11-26: The full portfolio page
+
+- The home page now has every section under the hero: About, Experience, Skills, Work, Recognition, Contact and the footer ([spec](screens/HOME_BUSINESS.md) §6), in `src/components/home/`.
+- Content was filled from the previous portfolio's copy and the profile PDF (dev DB only); schema in `home-sections-schema.ts`; generic seed defaults.
+- Assets from the previous site: `public/portfolio/icons`, `logos`, `projects`.
+- Navbar anchors scroll smoothly (Lenis `anchors`).
+
+## 2026-11-26: Contact form, messages backend and the new footer
+
+- The Contact section has a form; messages are stored in `contact_conversations` for the studio's chat module ([feature](features/CONTACT_MESSAGES.md)). Backend APIs are done; the chat module UI is not.
+- The send button is in the site's own pill style; its impact and full-screen celebration (`src/lib/motion/impact-fx.ts`) take their beats from the Sakuga VFX reference, drawn our own way.
+- The footer is redesigned: live local clock, massive quote, three columns, the name as a full-width wordmark ([spec](screens/HOME_BUSINESS.md) §6.7).
+- Dev DB: home content has `contact.form` and the new footer fields.
+
+## 2026-11-26: Education section, new About, Contact and footer
+
+- Education is its own section (`education` in the home content), between Experience and Skills, with its own navbar and footer link; Recognition keeps the awards and kind words. Headers renumbered 01–07.
+- About is a pinned kinetic story (statement, facts, road scrubber); Contact tells the form as a chat (`form.prompts`); the footer is a curtain the page lifts off.
+- The navbar's current-section pill is now worked out from the scroll position.
+- Dev DB migrated (education section, header numbers, nav and footer links, chat prompts).
+
+## 2026-11-27: Studio modules: Mission Control, Launchpad, Inbox; Content Forge tabs
+
+- Pinned About and Skills show their title alone first, then start their animation.
+- Launchpad shows or hides portfolio sections (`site_settings` `sections`, `/api/studio/settings/sections`); the home page drops hidden sections and their navbar and footer links. It also carries the site mode switch.
+- Inbox lists every contact conversation (search, All / Unread / Archived), opens a thread, marks read / unread, archives and restores, and replies by email (mailto) until studio replies exist.
+- Mission Control: site status, unread messages, sections showing, content version, shortcuts, recent messages.
+- Content Forge shows the home page's sections one at a time as tabs.
+- Dev DB: studio-shell has the new `inbox`, `launchpad`, `missionControl` and `editor.allSections` copy.
+
+## 2026-11-27: Content Forge section entries, Launchpad version control, Pulse
+
+- Content Forge lists each home section as its own entry (Page details, Navbar, Hero, About … Footer).
+- Launchpad keeps every screen save as a version (`site_screen_versions`, newest 50 per screen) and restores any of them as a new version.
+- Pulse reads Vercel Web Analytics: preview data locally and on dev, production data on production. `<Analytics />` collects visits on the public pages.
+- Dev DB: studio-shell has `editor.sections`, `launchpad.versions` and `pulse`.
+
+## 2026-12-01: Maintenance film follows the reference reel
+
+- The maintenance film is rebuilt to follow the reference film scene by scene: the version with a painted counter, "Hi" with the dot as its tittle, the step scenes (settings card, eight dots, wordmark, mark on guides, dense dot field with a counter), a halftone portrait finale and a signature card. 4:5 card (changed from 9:16 the same day), type in container units.
+- Dev DB: maintenance `illustration` has `opening`, `intro`, `kicker`, `portrait`, `closing`, `signature`, and the step labels are in sentence case (version 19).
+- [x] Production: the maintenance content needs those `illustration` fields (same as the seed, with the real name and tags in `signature`), or /maintenance fails validation.
+
+## 2026-12-01: Email links copy the address
+
+- The contact email and any `mailto:` footer link also copy the address and show "Email copied" for a moment, because on a Mac without Apple Mail set up a `mailto:` click does nothing.
+- Dev DB: home `contact.emailCopied` (version 12).
+- [x] Production: the home content needs `contact.emailCopied` ("Email copied"), or the home page fails validation. Same as the seed.
+
+- [x] 2026-12-04: production database brought up to date with development. `site_screens` only: inserted `splash`, `home`, `assistant`, `offline`; updated `maintenance` (illustration) and `studio-shell` (owner role, modules, editor, inbox, launchpad, missionControl, pulse), each with its previous version kept in `site_screen_versions`. Every production screen validates against its schema. `site_settings` (maintenance on, section visibility) and all other collections untouched. A backup of the previous production `site_screens` is kept locally outside the repo.
+
 ## Open items
+
+- [ ] Pulse: enable Web Analytics in the Vercel project. Locally `.env.local` has the project, team and token (2026-11-27). Web Analytics is enabled for md-musamil and Pulse reads it locally (0 visits so far). Hobby keeps 31 days, so the 90-day range shows the plan message. Still to do: add the three variables in Vercel (Preview and Production) and redeploy so visits are collected. Production studio-shell also needs `pulse.errors.disabled` and the new `pulse.errors.plan` text; `pulse.ranges.quarter` is no longer used. In Vercel, the owner adds all three for Preview and Production. Until then Pulse shows its setup card; the live data path is untested.
+
+- [x] Production, before deploying this code: the `studio-shell` content needs `inbox` (with `bell`), `launchpad` (with `versions`, `status`, `outline` and `versions.changedLabel`), `missionControl` (with `attention`, `attentionOne`, `allClear`, `traffic`, `checklist`, `activity`), `pulse` and `editor.sections` (the old `editor.allSections` is gone) (plus the updated `modules.release.description` and `editor.screens.home.description`), or the studio pages fail validation. Same copy as the seed.
+- [x] Production: the home content needs the `education` section (moved out of `recognition`, whose `education` and `educationLabel` are gone), renumbered header indices (education 03 … contact 07), the Education link in `nav.links` and `footer.links`, and `contact.form.prompts`. It also needs `contact.form` and the new footer fields (`wordmark`, `clock`, `linksLabel`, `socialsLabel`); the `contact_conversations` indexes are created on first use.
+- [x] Seed the home screen on production (`npm run seed:screens:prod -- --only=home`, plus its studio-shell `editor.screens` entry) once development is complete.
+- [x] Seed the name splash on production (`npm run seed:screens:prod -- --only=splash`) and add its entry to the production studio-shell `editor.screens`; until then production shows no splash.
 
 - [ ] Delete the local `vercel-env/` folder after saving the production access code in a password manager.
 
@@ -332,5 +407,24 @@ Verified with a production build (`next start`) connected to Atlas:
 ## On hold (waiting for instructions)
 
 - Public portfolio
-- Studio modules other than Content Forge: dashboard, release, resume, chat, analytics
+- Studio modules still to build: Resume Lab; replying to messages from the studio (email integration)
 - UI design and styling for the studio modules (the login is done)
+
+## 2026-11-27: Inbox bell, Launchpad and Mission Control redesigns, previews for every screen
+
+- Content Forge: only Home is split into section entries. Home and the name splash now have a live preview (the frame scrolls to the open section; the splash loops). Preview frames are not counted by Vercel Analytics.
+- Studio topbar: a messages bell with the unread count and the newest unread messages.
+- Launchpad: a launch console (status strip, page outline with switchable section blocks, version timeline).
+- Mission Control: command banner, 7-day traffic, health check, activity timeline, recent messages.
+- Dev DB: studio-shell has `inbox.bell`, `launchpad.status`, `launchpad.outline`, `launchpad.versions.changedLabel`, and the new `missionControl` fields.
+- [x] Production: the splash content needs `skipKey` ("Esc"), or the splash fails validation. Same as the seed.
+- [x] Production: the home content needs `education.kicker` ("Certificate of qualification"), or the home page fails validation. Same as the seed.
+- [x] Production: the `studio-shell` content needs `editor.hiddenSection` (`tag`, `title`, `text`, `action`), or Content Forge fails validation. Same as the seed; added on development 2026-12-03.
+- [x] Production: the `studio-shell` content needs the Inbox chat copy (`inbox.started`, `inbox.days`, `inbox.composer`, `inbox.details`, `inbox.copyEmail`, `inbox.emailCopied`, `inbox.messageCount`), or the studio fails validation. Same as the seed; added on development 2026-12-03 (version 31).
+- [x] Production: insert the chat bot screen (`site_screens/assistant`): `node --env-file=<production env> scripts/seed-screens.mjs --only=assistant`. Without it the bot simply stays off. Added on development 2026-12-03 (version 1).
+- [x] Production: the `studio-shell` content needs `inbox.bot` (`tag`, `visitor`, `sender`, `noEmail`) and `editor.screens.assistant`, or the studio fails validation. Same as the seed; added on development 2026-12-03 (version 32).
+- [x] Production: the `studio-shell` content needs `inbox.sources` (`label`, `all`, `form`, `assistant`) for the Inbox source filter, or the studio fails validation. Same as the seed; added on development 2026-12-03 (version 33).
+- [x] Production: the `assistant` content needs `splash` (`eyebrow`, `title`, `body`, `start`), `you` and `suggestionsLabel` for the chat bot's splash and new chat look, or the bot fails validation. Same as the seed; added on development 2026-12-03 (assistant version 2). If the assistant screen is inserted fresh from the seed, it already has them.
+- [x] Production: the `assistant` content needs `intents.resume` (`keywords`, `reply`) and `share` (`download`, `open`, `email`), or the bot fails validation; add the **Resume** suggestion and the Contact keywords `links`, `link`, `social`, `socials`, `share` too. Same as the seed; added on development 2026-12-03 (assistant version 4). The resume card needs a Contact detail with a link labelled like "Resume" (or a `.pdf` link), which production already has if it matches development.
+- [x] Production: insert the offline screen (`site_screens/offline`): `node --env-file=<production env> scripts/seed-screens.mjs --only=offline`, and add `editor.screens.offline` to the production `studio-shell` (or Content Forge fails validation). Without the offline record the site simply has no offline page or notice. Added on development 2026-12-03 (offline version 1, studio-shell version 35). Spec: [screens/OFFLINE_BUSINESS.md](screens/OFFLINE_BUSINESS.md).
+- [x] Production: the `assistant` content needs `errors.offline`, or the chat bot fails validation (and stays off). Same as the seed; added on development 2026-12-03 (assistant version 7).

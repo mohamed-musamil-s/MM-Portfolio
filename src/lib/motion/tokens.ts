@@ -8,6 +8,13 @@
 
 export type MotionTheme = "portfolio" | "studio";
 
+/**
+ * Motion on the public portfolio: on (back on 2026-12-01; off 2026-11-28 → 2026-12-01). False makes
+ * every section show its static, reduced-motion version for everyone: no smooth scroll, no splash, no
+ * entrances, no hover movement. Visitors who ask their OS for reduced motion get none either way.
+ */
+export const PORTFOLIO_MOTION: boolean = true;
+
 export type CubicBezier = readonly [number, number, number, number];
 
 export type SpringConfig = {

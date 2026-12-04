@@ -13,7 +13,9 @@
     "brand:assets": "node scripts/build-brand-assets.mjs",
     "ui:add": "node scripts/shadcn-add.mjs",
     "brand:icons": "node scripts/build-app-icons.mjs",
-    "seed:screens:prod": "node --env-file=.env.production scripts/seed-screens.mjs"
+    "seed:screens:prod": "node --env-file=.env.production scripts/seed-screens.mjs",
+    "admin:set": "node --env-file=.env.development scripts/set-admin.mjs",
+    "admin:set:prod": "node --env-file=.env.production scripts/set-admin.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

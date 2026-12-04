@@ -1,6 +1,8 @@
 import type { Db } from "mongodb";
 import { getLogger } from "../logger";
 import {
+  adminUsersCollection,
+  atlasHistoryCollection,
   authAttemptsCollection,
   contactConversationsCollection,
   screenVersionsCollection,
@@ -17,6 +19,7 @@ const log = getLogger("db");
  */
 export const ensureIndexes = async (db: Db): Promise<void> => {
   await Promise.all([
+    adminUsersCollection(db).createIndex({ email: 1 }, { unique: true, name: "admin_email_unique" }),
     sessionsCollection(db).createIndex({ tokenHash: 1 }, { unique: true, name: "tokenHash_unique" }),
     // TTL: MongoDB removes sessions once expiresAt passes.
     sessionsCollection(db).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: "session_ttl" }),
@@ -28,6 +31,9 @@ export const ensureIndexes = async (db: Db): Promise<void> => {
       { "meta.ipHash": 1, createdAt: -1 },
       { name: "conversation_by_client" },
     ),
+    // Data Atlas History: newest first, and one document's changes.
+    atlasHistoryCollection(db).createIndex({ at: -1 }, { name: "history_recent" }),
+    atlasHistoryCollection(db).createIndex({ collection: 1, documentId: 1, at: -1 }, { name: "history_by_document" }),
   ]);
   log.info("mongodb indexes ensured");
 };

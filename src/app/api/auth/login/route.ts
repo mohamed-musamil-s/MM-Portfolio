@@ -30,7 +30,7 @@ export const POST = withApi(async (request, { log }) => {
     });
   }
 
-  if (!verifyAdminCredentials(input.email, input.accessCode)) {
+  if (!(await verifyAdminCredentials(input.email, input.accessCode))) {
     await recordFailedLogin(ip);
     log.warn({ ip }, "login failed: invalid credentials");
     return fail(HTTP_STATUS.unauthorized, "invalid_credentials", "Invalid email or access code.");

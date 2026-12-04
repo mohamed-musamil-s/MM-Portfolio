@@ -17,6 +17,7 @@ export const ROUTES = {
     resume: "/studio/resume",
     chat: "/studio/chat",
     analytics: "/studio/analytics",
+    database: "/studio/database",
   },
   api: {
     initiateLogin: "/api/auth/initiate-login",

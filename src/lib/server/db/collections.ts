@@ -1,14 +1,32 @@
-import type { Collection, Db, ObjectId } from "mongodb";
+import type { Collection, Db, Document, ObjectId } from "mongodb";
 import type { ConversationChannel, MessageSender } from "@/lib/shared/contact/contact-schema";
 
 export const COLLECTIONS = {
+  adminUsers: "admin_users",
   sessions: "sessions",
   authAttempts: "auth_attempts",
   siteScreens: "site_screens",
   siteSettings: "site_settings",
+  atlasHistory: "atlas_history",
   contactConversations: "contact_conversations",
   siteScreenVersions: "site_screen_versions",
 } as const;
+
+/** The studio admin (docs/auth-security.md "Admin user"). Set with scripts/set-admin.mjs, never from the app. */
+export type AdminUserDocument = {
+  _id?: ObjectId;
+  /** Trimmed and lowercased. */
+  email: string;
+  /** `scrypt$N$r$p$salt$hash` (auth/access-code.ts); the code itself is never stored. */
+  codeHash: string;
+  /** Digit count when the code is 4–8 digits, for the login page's boxes; null for any other format. */
+  codeBoxes: number | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export const adminUsersCollection = (db: Db): Collection<AdminUserDocument> =>
+  db.collection<AdminUserDocument>(COLLECTIONS.adminUsers);
 
 export type SessionDocument = {
   _id?: ObjectId;
@@ -120,3 +138,25 @@ export type ScreenVersionDocument = {
 
 export const screenVersionsCollection = (db: Db): Collection<ScreenVersionDocument> =>
   db.collection<ScreenVersionDocument>(COLLECTIONS.siteScreenVersions);
+
+/**
+ * One change made in Data Atlas (docs/screens/STUDIO_DATABASE_BUSINESS.md §5a): an edit
+ * (before and after), a delete (before) or a restore (after). Hidden values are kept
+ * as stored, never shown.
+ */
+export type AtlasHistoryDocument = {
+  _id?: ObjectId;
+  action: "edit" | "delete" | "restore";
+  collection: string;
+  documentId: unknown;
+  before: Document | null;
+  after: Document | null;
+  at: Date;
+  by: string;
+  /** Deletes, once restored. */
+  restoredAt?: Date;
+  restoredBy?: string;
+};
+
+export const atlasHistoryCollection = (db: Db): Collection<AtlasHistoryDocument> =>
+  db.collection<AtlasHistoryDocument>(COLLECTIONS.atlasHistory);

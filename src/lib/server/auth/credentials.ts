@@ -1,19 +1,39 @@
-import { createHash, timingSafeEqual } from "node:crypto";
-import { env } from "../env";
+import "server-only";
+import { adminUsersCollection } from "../db/collections";
+import { getDb } from "../db/mongodb";
+import { getLogger } from "../logger";
+import { hashAccessCode, verifyAccessCode } from "./access-code";
 
-/**
- * Hashing both sides first gives equal-length buffers, so timingSafeEqual never
- * throws and the comparison time does not leak the expected value's length.
+/*
+ * The studio admin's credentials, stored in MongoDB `admin_users`
+ * (docs/auth-security.md "Admin user"). Set with `npm run admin:set`.
  */
-const digest = (value: string): Buffer => createHash("sha256").update(value, "utf8").digest();
 
-const safeEqual = (a: string, b: string): boolean => timingSafeEqual(digest(a), digest(b));
+const log = getLogger("auth");
 
 const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 
-/** Both checks always run, so a wrong email and a wrong code take the same time. */
-export const verifyAdminCredentials = (email: string, accessCode: string): boolean => {
-  const emailMatches = safeEqual(normalizeEmail(email), normalizeEmail(env.adminEmail()));
-  const codeMatches = safeEqual(accessCode.trim(), env.adminAccessCode().trim());
-  return emailMatches && codeMatches;
+/** A hash checked when the email is unknown, so a wrong email takes as long as a wrong code. */
+let dummyHash: Promise<string> | undefined;
+const unknownEmailHash = (): Promise<string> => (dummyHash ??= hashAccessCode("not-the-admin-code"));
+
+export const verifyAdminCredentials = async (email: string, accessCode: string): Promise<boolean> => {
+  const admins = adminUsersCollection(await getDb());
+  const admin = await admins.findOne({ email: normalizeEmail(email) }, { projection: { codeHash: 1 } });
+  if (!admin) {
+    await verifyAccessCode(accessCode, await unknownEmailHash());
+    if ((await admins.estimatedDocumentCount()) === 0) {
+      log.warn("no studio admin stored: run `npm run admin:set` (scripts/set-admin.mjs)");
+    }
+    return false;
+  }
+  return verifyAccessCode(accessCode, admin.codeHash);
+};
+
+/** One box per digit on the login page when the admin's code is 4–8 digits; null means a single masked field. */
+export const getAccessCodeBoxes = async (): Promise<number | null> => {
+  const admins = await adminUsersCollection(await getDb())
+    .find({}, { projection: { codeBoxes: 1 }, limit: 2 })
+    .toArray();
+  return admins.length === 1 ? (admins[0]?.codeBoxes ?? null) : null;
 };

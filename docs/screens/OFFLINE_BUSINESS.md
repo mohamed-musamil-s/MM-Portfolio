@@ -31,7 +31,7 @@ A dropped connection shouldn't look like a broken site. Without this, the browse
 
 ### Service worker (`public/sw.js`)
 
-- Registered from the root layout on every page (scope `/`), in every environment.
+- Registered from the root layout on every page (scope `/`), in every environment, once the page has loaded and gone idle (`whenPageIdle`, `src/hooks/usePageIdle.ts`): saving the offline copy downloads its files, which must not compete with the first load.
 - Handles **page loads only** (`navigate` requests): network first (with navigation preload), the saved offline page only when the network fails. Every other request (data, images, API, studio) goes to the network untouched, so it never serves stale content.
 - Keeps one cache, `offline-v1`: the `/offline` page plus the scripts, styles, fonts and textures it references. It refreshes that copy when it activates and once per browser session (the page asks it to), so content edits reach the saved copy.
 - `/sw.js` is served with `Cache-Control: no-cache` so a new version is picked up on the next visit.

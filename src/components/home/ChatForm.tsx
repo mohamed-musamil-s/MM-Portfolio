@@ -5,7 +5,8 @@ import { useMotionTheme } from "@/hooks/useMotionTheme";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { StatusDot } from "@/components/motion/StatusDot";
 import { cn } from "@/lib/shared/cn";
-import { CONTACT_LIMITS, contactSubmissionSchema } from "@/lib/shared/contact/contact-schema";
+import { CONTACT_LIMITS } from "@/lib/shared/contact/contact-limits";
+import type { contactSubmissionSchema } from "@/lib/shared/contact/contact-schema";
 import type { HomeContent } from "@/lib/shared/content/home-schema";
 import { EASE_PRINT } from "@/lib/motion/tokens";
 import { SendButton } from "./SendButton";
@@ -24,6 +25,7 @@ type Form = HomeContent["contact"]["form"];
 type Step = "name" | "email" | "topic" | "message" | "review" | "sent";
 type Bubble = { id: number; from: "host" | "you"; text: string; tone?: "error" };
 type Values = { name: string; email: string; topic: string; message: string };
+type AnswerShape = typeof contactSubmissionSchema.shape;
 
 /** The "typing" beat before each question. */
 const TYPING_MS = 700;
@@ -40,6 +42,22 @@ const nextStep = (step: Step, hasTopics: boolean): Step => {
 };
 
 const fill = (text: string, values: Values) => text.replaceAll("{name}", values.name);
+
+/**
+ * The answer checks (zod) load on their own, once the chat comes into view, so zod
+ * stays out of the page's first load. The first check waits for them if it has to.
+ */
+let answerShape: Promise<AnswerShape> | null = null;
+const loadAnswerShape = () => {
+  answerShape ??= import("@/lib/shared/contact/contact-schema").then(
+    (schema) => schema.contactSubmissionSchema.shape,
+    (error: unknown) => {
+      answerShape = null; // Try again next time.
+      throw error;
+    },
+  );
+  return answerShape;
+};
 
 const TypingDots = () => (
   <span className="flex gap-1 py-1" aria-hidden>
@@ -97,6 +115,8 @@ export const ChatForm = ({ form, host }: { form: Form; host: string }) => {
   const started = useRef(false);
   // Set once the visitor has answered: from then on the composer keeps focus from step to step.
   const engaged = useRef(false);
+  // An answer being checked (the checks may still be loading): a second one waits its turn.
+  const checking = useRef(false);
   const frame = useRef<HTMLDivElement>(null);
   const inView = useInView(frame, { once: true, margin: "0px 0px -20% 0px" });
   // Without motion the host answers at once: no "typing" beat, no pause for the celebration.
@@ -123,6 +143,7 @@ export const ChatForm = ({ form, host }: { form: Form; host: string }) => {
   useEffect(() => {
     if (!inView || started.current) return;
     started.current = true;
+    void loadAnswerShape();
     say(form.prompts.greeting, () => say(form.prompts.name));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, when first seen
   }, [inView]);
@@ -154,18 +175,24 @@ export const ChatForm = ({ form, host }: { form: Form; host: string }) => {
   };
 
   /** Checks one answer; returns the error text, or null when it is fine. */
-  const check = (current: Step, value: string): string | null => {
-    const shape = contactSubmissionSchema.shape;
+  const check = async (current: Step, value: string): Promise<string | null> => {
+    if (current !== "name" && current !== "email" && current !== "message") return null;
+    // Checks that can't load (offline) let the answer through: POST /api/contact checks it again.
+    const shape = await loadAnswerShape().catch(() => null);
+    if (!shape) return null;
     if (current === "name") return shape.name.safeParse(value).success ? null : form.errors.name;
     if (current === "email") return shape.email.safeParse(value).success ? null : form.errors.email;
     if (current === "message") return shape.message.safeParse(value).success ? null : form.errors.message;
     return null;
   };
 
-  const answer = (value: string) => {
-    if (typing) return;
+  const answer = async (value: string) => {
+    if (typing || checking.current) return;
     engaged.current = true;
-    const problem = check(step, value);
+    checking.current = true;
+    const problem = await check(step, value).finally(() => {
+      checking.current = false;
+    });
     push({ from: "you", text: value || "…" });
     setDraft("");
     if (problem) {
@@ -228,7 +255,7 @@ export const ChatForm = ({ form, host }: { form: Form; host: string }) => {
       return;
     }
     if (step !== "topic" && step !== "sent") {
-      answer(draft);
+      void answer(draft);
     }
   };
 
@@ -347,7 +374,7 @@ export const ChatForm = ({ form, host }: { form: Form; host: string }) => {
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.shiftKey) {
                     event.preventDefault();
-                    answer(draft);
+                    void answer(draft);
                   }
                 }}
                 className="min-h-12 flex-1 resize-none rounded-[1.25rem] bg-newsprint px-4 py-3 font-glyph text-[1rem] placeholder:text-graphite/60 focus:outline-2 focus:outline-signal"
@@ -383,7 +410,7 @@ export const ChatForm = ({ form, host }: { form: Form; host: string }) => {
                 key={topic}
                 type="button"
                 disabled={typing}
-                onClick={() => answer(topic)}
+                onClick={() => void answer(topic)}
                 className="rounded-full border border-ink/15 px-4 py-2 text-[0.85rem] font-semibold transition-colors duration-300 ease-print hover:border-ink hover:bg-ink hover:text-paper focus-visible:outline-2 focus-visible:outline-signal disabled:opacity-40"
               >
                 {topic}

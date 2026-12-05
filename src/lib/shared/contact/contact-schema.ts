@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { CONTACT_LIMITS } from "./contact-limits";
 
 /**
  * What the portfolio's contact form sends (docs/features/CONTACT_MESSAGES.md).
  * Shared by the form (client checks) and POST /api/contact (the real check).
  */
 
-export const CONTACT_LIMITS = { name: 80, email: 120, topic: 40, messageMin: 10, messageMax: 4000 } as const;
+export { CONTACT_LIMITS };
 
 export const contactSubmissionSchema = z.object({
   name: z.string().trim().min(1).max(CONTACT_LIMITS.name),

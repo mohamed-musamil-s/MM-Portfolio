@@ -28,6 +28,11 @@ const nextConfig: NextConfig = {
           { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
         ],
       },
+      // Site downloads (docs/features/DOWNLOADS.md): a served file can't run anything or be framed.
+      {
+        source: "/api/download/:path*",
+        headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; sandbox; frame-ancestors 'none'" }],
+      },
       // Content Forge shows /preview/* in a same-origin frame; everything else stays unframeable.
       {
         source: "/preview/:path*",

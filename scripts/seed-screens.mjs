@@ -19,6 +19,10 @@ const SCREENS = {
   shared: {
     footer: { note: "© 2026 ALL RIGHTS RESERVED." },
   },
+  // Files served from /api/download/{key} (docs/features/DOWNLOADS.md). Empty here: set the real resume in the database.
+  downloads: {
+    files: [],
+  },
   // Name splash before the portfolio (docs/screens/SPLASH_BUSINESS.md). Generic name: set the real one in Content Forge.
   splash: {
     enabled: true,
@@ -641,6 +645,10 @@ const SCREENS = {
         assistant: {
           name: "Chat bot",
           description: "The chat on the portfolio: greeting, quick replies, keywords and answer lines.",
+        },
+        downloads: {
+          name: "Downloads",
+          description: "Files visitors download from the site, like the resume, and where each one is stored.",
         },
       },
       sections: {

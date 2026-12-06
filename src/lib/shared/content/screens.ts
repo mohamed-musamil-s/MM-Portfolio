@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { assistantContentSchema, type AssistantContent } from "./assistant-schema";
+import { downloadsContentSchema, type DownloadsContent } from "./downloads-schema";
 import { homeContentSchema, type HomeContent } from "./home-schema";
 import { maintenanceContentSchema, type MaintenanceContent } from "./maintenance-schema";
 import { notFoundContentSchema, type NotFoundContent } from "./not-found-schema";
@@ -18,6 +19,7 @@ type ScreenContentMap = {
   maintenance: MaintenanceContent;
   "not-found": NotFoundContent;
   offline: OfflineContent;
+  downloads: DownloadsContent;
   "studio-login": StudioLoginContent;
   "studio-shell": StudioShellContent;
 };
@@ -40,6 +42,7 @@ export const SCREEN_SCHEMAS: { [S in ScreenSlug]: z.ZodType<ScreenContentMap[S]>
   maintenance: maintenanceContentSchema,
   "not-found": notFoundContentSchema,
   offline: offlineContentSchema,
+  downloads: downloadsContentSchema,
   "studio-login": studioLoginContentSchema,
   "studio-shell": studioShellContentSchema,
 };
@@ -48,7 +51,8 @@ export const SCREEN_SCHEMAS: { [S in ScreenSlug]: z.ZodType<ScreenContentMap[S]>
  * Screens of the public portfolio site: the only ones Content Forge edits.
  * Studio screens (login, shell) stay in the database but are not listed there.
  * `assistant` is the portfolio chat bot (docs/components/ASSISTANT_BUSINESS.md); `offline` is the
- * no-internet page and notice (docs/screens/OFFLINE_BUSINESS.md).
+ * no-internet page and notice (docs/screens/OFFLINE_BUSINESS.md); `downloads` lists the files served from
+ * /api/download (docs/features/DOWNLOADS.md).
  */
 export const PORTFOLIO_SCREENS = [
   "shared",
@@ -58,6 +62,7 @@ export const PORTFOLIO_SCREENS = [
   "maintenance",
   "not-found",
   "offline",
+  "downloads",
 ] as const satisfies readonly ScreenSlug[];
 
 export const isScreenSlug = (value: string): value is ScreenSlug => Object.hasOwn(SCREEN_SCHEMAS, value);

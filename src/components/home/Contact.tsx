@@ -1,6 +1,7 @@
 "use client";
 
 import type { HomeContent } from "@/lib/shared/content/home-schema";
+import { isDownloadHref } from "@/lib/shared/downloads";
 import { ChatForm } from "./ChatForm";
 import { CopiedNote, useEmailCopy } from "./email-copy";
 import { MaskRise, Reveal, Section, SectionHeader, isExternal } from "./section-kit";
@@ -74,6 +75,7 @@ export const Contact = ({ contact, owner }: { contact: Contact; owner: string })
                   <a
                     href={detail.href}
                     target={isExternal(detail.href) ? "_blank" : undefined}
+                    download={isDownloadHref(detail.href) ? "" : undefined}
                     rel="noreferrer"
                     className="underline-offset-4 hover:underline"
                   >

@@ -21,6 +21,7 @@ export const HTTP_STATUS = {
   unprocessable: 422,
   tooManyRequests: 429,
   internalServerError: 500,
+  badGateway: 502,
 } as const;
 
 /** 200 OK */

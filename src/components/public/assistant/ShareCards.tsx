@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { EASE_PRINT } from "@/lib/motion/tokens";
 import type { AssistantLink } from "@/lib/shared/assistant/engine";
 import type { AssistantContent } from "@/lib/shared/content/assistant-schema";
+import { isDownloadHref } from "@/lib/shared/downloads";
 
 /*
  * Share cards under a chat bot answer (ASSISTANT_BUSINESS §3, §4b): the resume
@@ -69,6 +70,13 @@ const nameGlyph = (link: AssistantLink): Glyph => {
   return BRANDS[hostOf(link.href)] ?? KIND_GLYPHS.link;
 };
 
+/** Where the action button goes: a site download saves in place, other links open a new tab. */
+const actionTarget = (link: AssistantLink) => {
+  if (link.kind === "email") return {};
+  if (isDownloadHref(link.href)) return { download: "" };
+  return { target: "_blank", rel: "noopener noreferrer" };
+};
+
 /** Content values may end in an arrow ("Download PDF ↓"); the buttons already say that. */
 const cleanValue = (value: string) => value.replace(/\s*[↗↓→↘⇣]+\s*$/u, "");
 
@@ -100,7 +108,7 @@ const ShareCard = ({
       </span>
       <a
         href={link.href}
-        {...(link.kind === "email" ? {} : { target: "_blank", rel: "noopener noreferrer" })}
+        {...actionTarget(link)}
         aria-label={`${action}: ${link.label}`}
         title={action}
         className="grid size-8 shrink-0 place-items-center bg-ink text-paper transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"

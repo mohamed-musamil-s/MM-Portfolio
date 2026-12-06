@@ -122,18 +122,20 @@ Every route handler is wrapped (`src/lib/server/http/with-api.ts`), so the rules
 
 API endpoints:
 
-| Endpoint                                                | Access                              |
-| ------------------------------------------------------- | ----------------------------------- |
-| `GET /api/health`, `GET /api/status`                    | Public, read-only                   |
-| `POST /api/auth/initiate-login`, `POST /api/auth/login` | Public, same-origin, rate limited   |
-| `POST /api/auth/logout`                                 | Same-origin                         |
-| `GET`/`PUT /api/studio/screens/:slug`                   | Admin session; PUT same-origin JSON |
-| `GET`/`PUT /api/studio/settings/maintenance`            | Admin session; PUT same-origin JSON |
+| Endpoint                                                | Access                                                                                           |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `GET /api/health`, `GET /api/status`                    | Public, read-only                                                                                |
+| `GET /api/download/:file`                               | Public, read-only, rate limited, no cross-site embedding ([DOWNLOADS.md](features/DOWNLOADS.md)) |
+| `POST /api/auth/initiate-login`, `POST /api/auth/login` | Public, same-origin, rate limited                                                                |
+| `POST /api/auth/logout`                                 | Same-origin                                                                                      |
+| `GET`/`PUT /api/studio/screens/:slug`                   | Admin session; PUT same-origin JSON                                                              |
+| `GET`/`PUT /api/studio/settings/maintenance`            | Admin session; PUT same-origin JSON                                                              |
 
 ## Other hardening
 
 - Security headers on every response (`next.config.ts`):
   - `X-Frame-Options: DENY` and CSP `frame-ancestors 'none'` (`/preview/*`: `SAMEORIGIN` / `'self'`, for Content Forge's preview frame)
+  - `/api/download/*`: CSP `default-src 'none'; sandbox; frame-ancestors 'none'`, so a served file can't run anything
   - CSP `base-uri 'self'; form-action 'self'; object-src 'none'`
   - `Strict-Transport-Security: max-age=63072000; includeSubDomains` (ignored by browsers on plain-http localhost)
   - `Cross-Origin-Opener-Policy: same-origin`

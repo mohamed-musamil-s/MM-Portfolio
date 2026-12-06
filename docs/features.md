@@ -37,6 +37,7 @@ Status key: **Done**, **Placeholder** (route exists, shows "Coming soon", functi
 | Centralized logging (pino)                                                                        | Done                                                           |
 | Standard API responses (200 / 302 / 4xx / 500)                                                    | Done                                                           |
 | Health check `GET /api/health`                                                                    | Done                                                           |
+| Site downloads `GET /api/download/:file` (resume served from the site's own address)              | Done ([spec](features/DOWNLOADS.md))                           |
 | Maintenance flag (`site_settings`) + admin API + `/api/status`                                    | Done (admin UI later)                                          |
 | Security headers                                                                                  | Done                                                           |
 | Login brute-force lockout                                                                         | Done                                                           |

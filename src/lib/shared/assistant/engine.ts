@@ -1,6 +1,7 @@
 import { ASSISTANT_INTENTS, type AssistantContent, type AssistantIntent } from "../content/assistant-schema";
 import type { HomeContent } from "../content/home-schema";
 import type { HomeSection, SectionVisibility } from "../content/home-sections";
+import { isDownloadHref } from "../downloads";
 
 /*
  * The portfolio chat bot's answers (docs/components/ASSISTANT_BUSINESS.md §4):
@@ -102,14 +103,16 @@ const answer = (
 
 const isPdf = (href: string) => /\.pdf$/i.test(href.split(/[?#]/)[0] ?? "");
 
-/** Contact details with a link; a resume file is one labelled like a resume keyword, or a PDF. */
+/** Contact details with a link; a file is a site download, a PDF, or one labelled like a resume keyword. */
 const contactLinks = ({ home, assistant }: AssistantSources): AssistantLink[] =>
   home.contact.details
     .filter((detail) => detail.href)
     .map((detail) => {
       const label = normalize(detail.label);
       const resume =
-        isPdf(detail.href) || assistant.intents.resume.keywords.some((keyword) => mentions(label, keyword));
+        isDownloadHref(detail.href) ||
+        isPdf(detail.href) ||
+        assistant.intents.resume.keywords.some((keyword) => mentions(label, keyword));
       return { kind: resume ? "file" : "link", label: detail.label, value: detail.value, href: detail.href };
     });
 

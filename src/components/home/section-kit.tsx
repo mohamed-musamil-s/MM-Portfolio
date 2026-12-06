@@ -6,6 +6,7 @@ import { useRef, type ReactNode } from "react";
 import { useMotionTheme } from "@/hooks/useMotionTheme";
 import { usePageIdle } from "@/hooks/usePageIdle";
 import { cn } from "@/lib/shared/cn";
+import { isDownloadHref } from "@/lib/shared/downloads";
 import { EASE_PRINT } from "@/lib/motion/tokens";
 
 /*
@@ -301,6 +302,7 @@ export const Pill = ({
 }) => (
   <a
     href={href}
+    download={isDownloadHref(href) ? "" : undefined}
     target={external ? "_blank" : undefined}
     rel={external ? "noreferrer" : undefined}
     className={cn(

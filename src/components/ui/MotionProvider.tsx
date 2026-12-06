@@ -1,11 +1,8 @@
 "use client";
 
-import Lenis from "lenis";
-import "lenis/dist/lenis.css";
 import { MotionConfig, MotionGlobalConfig } from "motion/react";
 import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { MotionContext, type MotionContextValue } from "@/lib/motion/motion-context";
-import { gsap, ScrollTrigger } from "@/lib/motion/gsap";
 import { MOTION_THEMES, PORTFOLIO_MOTION, type MotionTheme } from "@/lib/motion/tokens";
 
 type MotionProviderProps = {
@@ -14,6 +11,9 @@ type MotionProviderProps = {
   smoothScroll?: boolean;
   children: ReactNode;
 };
+
+/** Lenis and GSAP arrive after hydration, in their own chunks, so neither delays the first paint (docs/progress.md). */
+const loadSmoothScroll = () => Promise.all([import("lenis"), import("@/lib/motion/gsap")]);
 
 /**
  * Lenis drives scrolling from GSAP's ticker so ScrollTrigger and Lenis share
@@ -24,26 +24,39 @@ const useSmoothScroll = (enabled: boolean) => {
     if (!enabled) {
       return;
     }
-    // A slightly softer catch-up than the default (0.1) for a calmer glide; touch keeps the platform's own
-    // momentum scrolling, which is smoother on phones than an emulated one.
-    const lenis = new Lenis({
-      autoRaf: false,
-      lerp: 0.085,
-      smoothWheel: true,
-      syncTouch: false,
-      wheelMultiplier: 0.95,
-      anchors: { offset: -72 },
-    });
-    const tick = (seconds: number) => lenis.raf(seconds * 1000);
+    let stop: (() => void) | null = null;
+    let cancelled = false;
 
-    lenis.on("scroll", ScrollTrigger.update);
-    gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
+    void loadSmoothScroll().then(([{ default: Lenis }, { gsap, ScrollTrigger }]) => {
+      if (cancelled) {
+        return;
+      }
+      // A slightly softer catch-up than the default (0.1) for a calmer glide; touch keeps the platform's own
+      // momentum scrolling, which is smoother on phones than an emulated one.
+      const lenis = new Lenis({
+        autoRaf: false,
+        lerp: 0.085,
+        smoothWheel: true,
+        syncTouch: false,
+        wheelMultiplier: 0.95,
+        anchors: { offset: -72 },
+      });
+      const tick = (seconds: number) => lenis.raf(seconds * 1000);
+
+      lenis.on("scroll", ScrollTrigger.update);
+      gsap.ticker.add(tick);
+      gsap.ticker.lagSmoothing(0);
+
+      stop = () => {
+        gsap.ticker.remove(tick);
+        gsap.ticker.lagSmoothing(500, 33);
+        lenis.destroy();
+      };
+    });
 
     return () => {
-      gsap.ticker.remove(tick);
-      gsap.ticker.lagSmoothing(500, 33);
-      lenis.destroy();
+      cancelled = true;
+      stop?.();
     };
   }, [enabled]);
 };

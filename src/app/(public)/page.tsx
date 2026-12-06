@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { HomeView } from "@/components/home/HomeView";
-import { AssistantWidget } from "@/components/public/assistant/AssistantWidget";
+import { DeferredAssistant } from "@/components/public/assistant/DeferredAssistant";
 import { ReplaceRoute } from "@/components/public/ReplaceRoute";
 import { getScreenContent } from "@/lib/server/content/screens";
 import { isMaintenanceEnabled } from "@/lib/server/settings/maintenance-flag";
@@ -44,7 +44,7 @@ export default async function HomePage() {
     <>
       <HomeView home={home} visible={visible} />
       {assistant?.enabled ? (
-        <AssistantWidget
+        <DeferredAssistant
           copy={{ ...assistant, suggestions: answerableSuggestions({ home, visible, assistant }) }}
           owner={home.nav.name}
         />

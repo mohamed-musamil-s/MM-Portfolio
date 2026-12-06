@@ -4,6 +4,7 @@ import { motion, useScroll, useTransform, type MotionValue } from "motion/react"
 import Image from "next/image";
 import { useRef, type ReactNode } from "react";
 import { useMotionTheme } from "@/hooks/useMotionTheme";
+import { usePageIdle } from "@/hooks/usePageIdle";
 import { cn } from "@/lib/shared/cn";
 import { EASE_PRINT } from "@/lib/motion/tokens";
 
@@ -235,7 +236,11 @@ export const Bold = ({ text, strongClassName }: { text: string; strongClassName?
   </>
 );
 
-/** A technology chip: logo icon (ink icons invert on dark), name; core skills marked with a darker ring. */
+/**
+ * A technology chip: logo icon (ink icons invert on dark), name; core skills marked with a darker ring.
+ * The icons (dozens of small files, all below the fold) are fetched once the page has loaded and gone
+ * idle, so they never compete with the first paint; until then an empty box of the same size holds their place.
+ */
 export const TechChip = ({
   tech,
   dark = false,
@@ -245,34 +250,40 @@ export const TechChip = ({
   dark?: boolean;
   /** Tighter chip for dense cards. */
   small?: boolean;
-}) => (
-  <span
-    className={cn(
-      "inline-flex items-center rounded-full border font-medium whitespace-nowrap",
-      small ? "gap-1.5 px-2.5 py-1 text-[0.72rem]" : "gap-2 px-3 py-1.5 text-[0.8125rem]",
-      dark ? "border-paper/15 bg-paper/5 text-paper" : "border-ink/12 bg-paper text-ink",
-      tech.core && (dark ? "border-paper/45" : "border-ink/45"),
-    )}
-  >
-    {tech.icon ? (
-      <Image
-        src={tech.icon}
-        alt=""
-        width={16}
-        height={16}
-        unoptimized
-        // Loaded up front (at low priority): the chips live in pinned, 3D-turned cards, where the browser's
-        // lazy loading can fail to notice them coming on screen and leave the icons empty.
-        loading="eager"
-        fetchPriority="low"
-        className={cn("object-contain", small ? "size-3.5" : "size-4", tech.ink && dark && "invert")}
-      />
-    ) : (
-      <span aria-hidden className={cn("size-1.5 rounded-full", dark ? "bg-paper/50" : "bg-ink/40")} />
-    )}
-    {tech.name}
-  </span>
-);
+}) => {
+  const iconsReady = usePageIdle();
+  const iconSize = small ? "size-3.5" : "size-4";
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full border font-medium whitespace-nowrap",
+        small ? "gap-1.5 px-2.5 py-1 text-[0.72rem]" : "gap-2 px-3 py-1.5 text-[0.8125rem]",
+        dark ? "border-paper/15 bg-paper/5 text-paper" : "border-ink/12 bg-paper text-ink",
+        tech.core && (dark ? "border-paper/45" : "border-ink/45"),
+      )}
+    >
+      {!tech.icon ? (
+        <span aria-hidden className={cn("size-1.5 rounded-full", dark ? "bg-paper/50" : "bg-ink/40")} />
+      ) : iconsReady ? (
+        <Image
+          src={tech.icon}
+          alt=""
+          width={16}
+          height={16}
+          unoptimized
+          // Not lazy (at low priority, after the page has loaded): the chips live in pinned, 3D-turned cards,
+          // where the browser's lazy loading can fail to notice them coming on screen and leave the icons empty.
+          loading="eager"
+          fetchPriority="low"
+          className={cn("object-contain", iconSize, tech.ink && dark && "invert")}
+        />
+      ) : (
+        <span aria-hidden className={cn("shrink-0", iconSize)} />
+      )}
+      {tech.name}
+    </span>
+  );
+};
 
 /** A pill button whose label rolls on hover; the button itself never moves. */
 export const Pill = ({

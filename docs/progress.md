@@ -402,6 +402,8 @@ Verified with a production build (`next start`) connected to Atlas:
 - [x] 2026-12-05: Production `studio-shell` has the Data Atlas copy: development version 44 copied over (production v16 → v17; v16 kept in `site_screen_versions`). Production differed only in `groups`, `modules.database` and `database`; the result passes the new schema. `atlas_history` and its indexes are created by `ensureIndexes` on the first request after the deploy.
 
 - [x] 2026-12-05: Production admin stored in `admin_users` (`set-admin.mjs --from-env` with `.env.production`). Still to do by the owner, once the access code is saved in a password manager: delete `ADMIN_EMAIL` and `ADMIN_ACCESS_CODE` from `.env.production` (no longer read).
+- [x] 2026-12-06: Production database checked against development after the speed work (`ba7d9ff`, no content changes). Every `site_screens` document has the same content on both; `atlas_history` and every index the code creates already exist on production. Nothing to move. Development still has old leftovers that the code doesn't use (`user`, `users`, the `session_user` index); they were not copied.
+
 - [ ] Vercel: after the deploy, delete `ADMIN_EMAIL` and `ADMIN_ACCESS_CODE` from Preview and Production (no longer read).
 
 - [ ] Pulse: enable Web Analytics in the Vercel project. Locally `.env.local` has the project, team and token (2026-11-27). Web Analytics is enabled for md-musamil and Pulse reads it locally (0 visits so far). Hobby keeps 31 days, so the 90-day range shows the plan message. Still to do: add the three variables in Vercel (Preview and Production) and redeploy so visits are collected. Production studio-shell also needs `pulse.errors.disabled` and the new `pulse.errors.plan` text; `pulse.ranges.quarter` is no longer used. In Vercel, the owner adds all three for Preview and Production. Until then Pulse shows its setup card; the live data path is untested.
@@ -442,3 +444,46 @@ Verified with a production build (`next start`) connected to Atlas:
 - [x] Production: the `assistant` content needs `intents.resume` (`keywords`, `reply`) and `share` (`download`, `open`, `email`), or the bot fails validation; add the **Resume** suggestion and the Contact keywords `links`, `link`, `social`, `socials`, `share` too. Same as the seed; added on development 2026-12-03 (assistant version 4). The resume card needs a Contact detail with a link labelled like "Resume" (or a `.pdf` link), which production already has if it matches development.
 - [x] Production: insert the offline screen (`site_screens/offline`): `node --env-file=<production env> scripts/seed-screens.mjs --only=offline`, and add `editor.screens.offline` to the production `studio-shell` (or Content Forge fails validation). Without the offline record the site simply has no offline page or notice. Added on development 2026-12-03 (offline version 1, studio-shell version 35). Spec: [screens/OFFLINE_BUSINESS.md](screens/OFFLINE_BUSINESS.md).
 - [x] Production: the `assistant` content needs `errors.offline`, or the chat bot fails validation (and stays off). Same as the seed; added on development 2026-12-03 (assistant version 7).
+
+## 2026-12-06: Public site performance
+
+Measured first, then fixed what the numbers showed. Lab setup: production build (`next build` + `next start`), cold cache, headless Chrome over CDP, slow 4G (150 ms RTT, 1.6 Mbps) and 4× CPU slowdown, median of 5 runs (mobile) or 3 (desktop). Before and after ran side by side on the same machine.
+
+What was heavy on `/`:
+
+- gsap (45 KB gzip) and lenis loaded before hydration, only to drive smooth scroll, which can start a moment later.
+- zod (34 KB gzip) loaded for two constants (`CONTACT_LIMITS`, `ASSISTANT_LIMITS`) and the contact form's per-field checks.
+- The chat bot (widget, bot face, share cards) hydrated with the page although nobody can open it during the splash.
+- 76 skill icons (89 chips, 278 KB) fetched eagerly with the page, so 101 requests ran before `load`.
+- The service worker registered right after hydration and then downloaded the offline page's files during the first load.
+- The studio's Inter font was preloaded on every public page: `lenis/dist/lenis.css`, imported by the shared `MotionProvider`, made Turbopack's CSS merging pull the studio font CSS into the public routes.
+
+Changes:
+
+- `MotionProvider` imports lenis and `@/lib/motion/gsap` inside the smooth-scroll effect; `lenis.css` moved to `PublicShell` (the studio never runs Lenis).
+- `whenPageIdle()` / `usePageIdle()` (`src/hooks/usePageIdle.ts`): window `load`, then an idle callback (2 s timeout; Safari falls back to a timeout).
+- The chat bot mounts through `DeferredAssistant` (`next/dynamic`, no SSR) once the page is idle.
+- The contact form loads its zod checks when the chat comes into view; the first answer waits for them, and if they can't load the server still checks. The limits live in `contact-limits.ts` and `assistant-limits.ts` (no zod).
+- `TechChip` sets its icon once the page is idle; an empty box of the icon's size holds the chip width until then. Still `loading="eager"` (lazy loading misses the pinned 3D cards).
+- The service worker registers once the page is idle.
+- Permanent Marker (footer only) is no longer preloaded. The hero portrait uses `preload` (Next 16's name for the deprecated `priority`); it stays the only preloaded image.
+
+Results (`/`):
+
+| Metric                         | Before                            | After                            |
+| ------------------------------ | --------------------------------- | -------------------------------- |
+| Initial JS (HTML scripts)      | 1080 KiB / 340 KiB gzip, 17 files | 828 KiB / 258 KiB gzip, 16 files |
+| Preloaded fonts                | 5 (incl. studio Inter)            | 3                                |
+| CSS files                      | 3                                 | 2                                |
+| Mobile: LCP                    | 6.64 s                            | 5.73 s                           |
+| Mobile: `load` event           | 5.97 s                            | 3.22 s                           |
+| Mobile: total blocking time    | 289 ms                            | 226 ms                           |
+| Mobile: requests before `load` | 101                               | 25                               |
+| Mobile: bytes before `load`    | 843 KB                            | 590 KB                           |
+| Desktop: LCP                   | 7.01 s                            | 6.09 s                           |
+| Desktop: `load` event          | 6.24 s                            | 3.49 s                           |
+| Desktop: total blocking time   | 397 ms                            | 342 ms                           |
+
+The LCP element is the splash's end-card tagline, which fades in at a fixed point of the splash timeline. The timeline starts after hydration and `document.fonts.ready`, so LCP moves with hydration time; the gain above is the splash starting about 0.9 s sooner. What remains in the first load is mostly React/Next and `motion` (about 90 KB gzip, used by almost every section).
+
+Checked: hero, splash (skip and Esc), skill cards with icons, Lenis smooth scroll, contact chat (an invalid email is still refused), chat bot launcher, panel and splash, `/offline`, `/404` and the studio login match the build from before. The service worker registers after idle and serves `/offline` with the server stopped (headless Chrome; the app's browser pane can't register service workers at all). Typecheck, lint and `next build` pass.

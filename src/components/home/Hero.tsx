@@ -169,7 +169,7 @@ const Portrait = ({
             src={portrait.src}
             alt={portrait.alt}
             fill
-            priority
+            preload
             unoptimized
             sizes="50vw"
             className="object-contain object-center"

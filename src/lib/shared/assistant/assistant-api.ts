@@ -1,10 +1,11 @@
 import { z } from "zod";
 import type { HomeSection } from "../content/home-sections";
 import type { AssistantLink } from "./engine";
+import { ASSISTANT_LIMITS } from "./assistant-limits";
 
 /** POST /api/assistant (docs/components/ASSISTANT_BUSINESS.md §5): shared by the widget and the route. */
 
-export const ASSISTANT_LIMITS = { question: 300 } as const;
+export { ASSISTANT_LIMITS };
 
 export const assistantRequestSchema = z.object({
   question: z.string().trim().min(1).max(ASSISTANT_LIMITS.question),

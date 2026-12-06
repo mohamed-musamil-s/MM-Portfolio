@@ -1,3 +1,4 @@
+import "lenis/dist/lenis.css";
 import { Archivo, Inter_Tight, JetBrains_Mono, Permanent_Marker } from "next/font/google";
 import type { ReactNode } from "react";
 import { CustomCursor } from "@/components/ui/CustomCursor";
@@ -13,11 +14,13 @@ const technical = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
   display: "swap",
 });
+// Only the footer (hidden under the page until its end) uses it, so it isn't preloaded ahead of the first paint.
 const brush = Permanent_Marker({
   subsets: ["latin"],
   weight: "400",
   variable: "--font-permanent-marker",
   display: "swap",
+  preload: false,
 });
 // Wide display face for the home page headlines (variable width axis; set expanded through `font-wide`).
 const display = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
